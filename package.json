@@ -1,0 +1,43 @@
+{
+  "name": "agent-docs",
+  "version": "1.0.0",
+  "description": "AI-readable document-driven development system for coding agents",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liyue10000/agent-docs-skill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/liyue10000/agent-docs-skill/issues"
+  },
+  "homepage": "https://github.com/liyue10000/agent-docs-skill#readme",
+  "bin": {
+    "agent-docs": "bin/agent-docs.js"
+  },
+  "main": "scripts/validate-specs.js",
+  "type": "commonjs",
+  "scripts": {
+    "validate": "node scripts/validate-specs.js",
+    "test": "node --test tests/*.test.js",
+    "prepack": "npm test"
+  },
+  "keywords": [
+    "agent",
+    "docs",
+    "spec-driven",
+    "claude",
+    "cursor",
+    "ai-coding"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "scripts",
+    "skills",
+    "templates",
+    "docs"
+  ]
+}

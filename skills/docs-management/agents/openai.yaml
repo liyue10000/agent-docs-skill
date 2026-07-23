@@ -1,0 +1,4 @@
+interface:
+  display_name: "Docs Management"
+  short_description: "Enforce document-driven coding and doc updates"
+  default_prompt: "Use $docs-management to initialize project docs, follow a spec, and complete the required documentation updates."

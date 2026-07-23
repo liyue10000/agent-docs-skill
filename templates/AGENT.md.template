@@ -1,0 +1,28 @@
+---
+doc_type: agent_index
+updated: YYYY-MM-DD
+totals: { todo: 0, done: 0, deprecated: 0 }
+---
+
+# Agent 文档索引
+
+> **AI 工作流**：先读本文件定位 → 再按 `path` 精确读取单个 spec / module，**禁止全树扫描**。
+> 维护规则见 `docs-management` skill 与 `README.md`。
+
+## 状态总览（机器可读表）
+
+> 每个功能 spec 一行。`status` 必须与文件实际所在目录、文件 frontmatter 三者一致。
+
+| spec_id | 标题 | status | module | created | completed | path |
+|---------|------|--------|--------|---------|-----------|------|
+
+## 模块文档清单
+
+> 模块逻辑文档是各模块「当前真相」。AI 理解某模块时只读对应一份。
+
+| module | 职责一句话 | path |
+|--------|-----------|------|
+
+## 日期归档
+
+> 按「创建日期」归档。文件永不换日期目录，只在该日期内 todo → done / deprecated 间移动。
