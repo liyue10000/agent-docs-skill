@@ -10,6 +10,7 @@
 
 - **单一入口**：通过 `docs/agent/AGENT.md` 快速掌握模块、功能和当前状态，避免 AI 扫描整棵文档目录。
 - **文档驱动开发**：开发前必须定位或创建完整实现 spec，明确接口、核心逻辑、边界条件、涉及文件和测试要求。
+- **原子任务规划门禁**：AI 必须把 implementation plan 拆成结构化任务卡，并通过 `preflight` 后才能开始编码。
 - **模块当前真相**：`modules/<module>.md` 持续记录模块职责、公共接口、关键决策和依赖关系。
 - **HARD-GATE 回写**：代码和测试完成后，必须同步 spec 状态、文件路径、索引和模块文档，才能宣布任务完成。
 - **三处一致性校验**：自动检查 spec frontmatter、`todo/done/deprecated` 目录和 `AGENT.md` 索引是否一致。
@@ -25,11 +26,17 @@
 已有 spec → 按 spec 实现
 没有 spec → 创建完整 spec 后实现
    ↓
+把 implementation plan 拆为 TASK-NN 原子任务卡
+   ↓
+npm run spec:preflight -- <spec-id>（失败则禁止开工）
+   ↓
+按任务依赖顺序逐卡实现、逐卡验证
+   ↓
 运行测试
    ↓
 HARD-GATE：更新 spec → 移动状态目录 → 更新索引和模块文档
    ↓
-agent-docs validate
+npm run spec:validate
 ```
 
 每个功能 spec 的状态必须同时满足：
@@ -88,7 +95,7 @@ agent-docs init /path/to/your-project \
 
 ```bash
 cd /path/to/your-project
-agent-docs validate
+npm run spec:validate
 ```
 
 ## CLI
@@ -99,8 +106,11 @@ agent-docs validate
 | `agent-docs init [dir] --cursor` | 初始化文档并安装 Cursor skill |
 | `agent-docs init [dir] --skill-dir <path>` | 初始化文档并把 skill 安装到指定目录 |
 | `agent-docs validate [--docs-dir <path>]` | 校验 frontmatter、文件路径和索引状态的一致性 |
+| `agent-docs preflight <spec-id> [--docs-dir <path>]` | 校验原子任务卡和依赖图，作为编码前门禁 |
 | `agent-docs install-skill [--cursor] [--target <dir>]` | 只安装 skill，不创建文档结构 |
 | `agent-docs install-skill --skill-dir <path>` | 把完整 skill 安装到指定目录 |
+
+`init` 会把可执行运行时复制到目标项目的 `.agent-docs/`，并创建 `spec:validate`、`spec:preflight` npm scripts。首次通过 `npx` 初始化后，即使没有全局安装或 npm cache 已清理，项目内门禁仍可执行。
 
 环境变量 `AGENT_DOCS_DIR` 可覆盖默认文档目录 `docs/agent`。
 
@@ -119,6 +129,8 @@ docs/agent/
 │   └── deprecated/
 └── modules/
     └── <module>.md
+
+.agent-docs/                      # 项目本地 CLI 运行时，保证无全局安装时仍可用
 ```
 
 日期目录始终表示 spec 的创建日期。功能状态变化时，只在同一日期目录的 `todo`、`done`、`deprecated` 之间移动。
@@ -134,8 +146,10 @@ docs/agent/
 
 1. 读取 `docs/agent/AGENT.md` 掌握项目现状。
 2. 开发前定位或创建完整 spec，并按 spec 实现。
-3. 测试通过后执行 HARD-GATE，更新 spec、索引和模块文档。
-4. 运行 `agent-docs validate`，确认文档状态一致后再宣布完成。
+3. 把 implementation plan 拆成原子任务卡，运行 `npm run spec:preflight -- <spec-id>`；通过前禁止编码。
+4. 按卡片依赖顺序逐卡实现、逐卡验证。
+5. 测试通过后执行 HARD-GATE，更新 spec、索引和模块文档。
+6. 运行 `npm run spec:validate`，确认文档状态一致后再宣布完成。
 ```
 
 详细工作流见 [docs-management Skill](skills/docs-management/SKILL.md)，设计原则见 [Design](docs/DESIGN.md)。
@@ -164,7 +178,7 @@ npm test
 npm pack --dry-run
 ```
 
-当前测试覆盖文档三处一致性、错误检测、模板结构、目标项目初始化和自定义 skill 安装。
+当前测试覆盖文档三处一致性、原子任务卡解析、计划就绪状态、未知/循环依赖、CLI 门禁、模板结构、目标项目初始化和自定义 skill 安装。
 
 ## License
 

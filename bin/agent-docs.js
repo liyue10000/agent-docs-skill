@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-const { init, validate, installSkill } = require('../lib/commands');
+const { init, validate, preflight, installSkill } = require('../lib/commands');
 
 const [,, cmd, ...args] = process.argv;
 
@@ -11,6 +11,9 @@ Commands:
   init [target-dir] [--cursor]   Scaffold docs/agent/ + install skill (default: cwd)
        [--skill-dir <path>]      Install skill into a custom agent directory
   validate [--docs-dir <path>]   Validate three-way consistency
+  preflight <spec-id> [--docs-dir <path>]
+                                 Block coding until the implementation plan is
+                                 split into valid atomic task cards
   install-skill [--cursor] [--personal] [--target <dir>] [--skill-dir <path>]
                                  Install docs-management skill
                                  (default: .claude/skills; --cursor → .cursor/skills;
@@ -23,6 +26,7 @@ Examples:
   agent-docs init ./my-project --skill-dir ./.codex/skills/docs-management
   agent-docs validate
   agent-docs validate --docs-dir ./docs/agent
+  agent-docs preflight SPEC-20260727-01
   agent-docs install-skill
   agent-docs install-skill --cursor
   agent-docs install-skill --personal
@@ -37,6 +41,7 @@ async function main() {
   const commands = {
     init,
     validate,
+    preflight,
     'install-skill': installSkill,
   };
 

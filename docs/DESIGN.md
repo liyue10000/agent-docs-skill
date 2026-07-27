@@ -12,6 +12,7 @@ Build an AI-consumable project documentation system so coding agents can:
 - Maintain docs via a mandatory skill HARD-GATE after every feature
 
 Specs are **full implementation specifications** (directly codable), not rough sketches.
+Before coding, every implementation plan is converted into machine-checkable atomic task cards.
 
 ## Principles
 
@@ -19,6 +20,13 @@ Specs are **full implementation specifications** (directly codable), not rough s
 - Stable section anchors across all specs
 - Machine-readable frontmatter (`status`, `module`, `spec_id`)
 - Single source of truth per module in `modules/<module>.md`
+- Planning gate: `plan_ready=true` + valid atomic task cards + an acyclic dependency graph
+
+## Planning gate
+
+`npm run spec:preflight -- <spec-id>` is the mandatory boundary between planning and implementation. `init` installs a project-local `.agent-docs` runtime, so the gate does not depend on a global binary or a surviving `npx` cache. It validates one todo spec so unrelated backlog items do not block the current task.
+
+Each `TASK-NN` card must declare a single goal, inputs, outputs, exact files, dependencies, at least two execution steps, objective completion criteria, and an independent verification command. The CLI validates deterministic structure and dependency correctness; the skill instructs the AI to review semantic atomicity and coverage before setting `plan_ready: true`.
 
 ## Status consistency (three-way)
 
@@ -50,4 +58,4 @@ Date directory = **creation date** forever; only the status subdirectory changes
 1. Skill: `skills/docs-management/SKILL.md`
 2. Templates: AGENT / README / spec / module
 3. Validator: `scripts/validate-specs.js`
-4. CLI: `init` | `validate` | `install-skill`
+4. CLI: `init` | `validate` | `preflight` | `install-skill`

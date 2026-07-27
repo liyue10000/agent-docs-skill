@@ -10,8 +10,9 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
 ## 核心职责
 
 1. **初始化（Bootstrap）**：会话开始时建立对文档体系与项目现状的认知
-2. **文档驱动开发**：不凭空开发，先有/先读 spec，按全量规格编码
-3. **强制维护（HARD-GATE）**：完成后必须回写状态、移动文件、更新索引
+2. **原子任务规划（PLANNING-GATE）**：把 implementation plan 解析为原子任务卡，通过 preflight 后才可编码
+3. **文档驱动开发**：不凭空开发，严格按任务卡的依赖顺序执行
+4. **强制维护（HARD-GATE）**：完成后必须回写状态、移动文件、更新索引
 
 ## 使用场景
 
@@ -43,7 +44,7 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
 
 - [ ] **B2a. 已有 todo spec → 精确读取作为编码依据**
   - 按 `AGENT.md` 表中的 `path` 精确读取该 spec
-  - 这是编码的**唯一依据**，严格按「全量实现设计」+「涉及文件清单」编码
+  - 这是规划的**唯一依据**，必须先核对「全量实现设计」与「原子任务卡」一致
 
 - [ ] **B2b. 新功能 → 创建全量规格 spec**
   - 用 `_templates/spec.template.md` 在 `<今天日期>/todo/` 创建新 spec
@@ -55,12 +56,33 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
 
 - [ ] **B3. 读取关联模块文档**
   - 读 `modules/<module>.md` 理解该模块当前接口、设计决策、依赖关系
-  - 确保新实现与模块现有设计一致
+  - 确保 implementation plan 与模块现有设计一致
 
-- [ ] **B4. 开始编码**
-  - 严格按 spec 的「涉及文件清单」创建/修改文件
-  - 接口签名、类型定义与 spec 一致
-  - 边界条件、错误处理按 spec 实现
+- [ ] **B4. 将 implementation plan 解析为原子任务卡（PLANNING-GATE）**
+  - 在 spec 的「原子任务卡」章节创建 `TASK-NN` 卡片，不能只在聊天消息或临时 plan 中拆分
+  - 每张卡必须填写：目标、输入、输出、涉及文件、依赖、执行步骤、完成标准、验证命令
+  - 一张卡只允许一个主要结果，并且必须可独立执行、独立验证；若同时改变多个不相关行为，继续拆分
+  - 依赖必须只引用本 spec 内存在的 TASK ID，形成无环有向图
+  - 必须覆盖 implementation plan 的全部实现内容、测试和必要文档，且不得添加超出 spec 的工作
+  - 禁止模糊卡片：如“实现功能”“修改相关文件”“处理异常”“完成全部测试”
+
+- [ ] **B5. 审查任务粒度并标记计划就绪**
+  - 逐卡检查：单一输出、精确文件、明确步骤、客观完成标准、可运行验证命令
+  - 检查任务之间没有遗漏、重叠、未知依赖或循环依赖
+  - 仅在全部检查通过后，将 spec frontmatter 的 `plan_ready` 改为 `true`
+
+- [ ] **B6. 执行开工前机器门禁（不可跳过）**
+  - 运行 `npm run spec:preflight -- <spec_id>`（由初始化生成的项目本地 `.agent-docs` 运行时执行）
+  - 如果命令失败，必须回到 B4/B5 修复 spec；禁止通过口头说明、自行判断或先写代码后补卡片绕过
+
+<PLANNING-GATE>
+在 `preflight` 返回成功之前，不得创建或修改任何实现代码、测试代码、迁移文件或运行会改变项目状态的实现命令。允许的动作仅限读取、分析和完善 spec/module 文档。
+</PLANNING-GATE>
+
+- [ ] **B7. 按依赖顺序开始执行任务卡**
+  - 每次只执行一张依赖已满足的任务卡，严格限制在卡片列出的文件与输出内
+  - 完成一张卡后立即运行该卡的验证命令并记录结果，再开始下一张
+  - 接口签名、边界条件和错误处理必须与 spec 一致；发现 spec 错误先停止编码并修订计划
 
 ### C. 开发完成后（HARD GATE，不可跳过）
 
@@ -74,6 +96,7 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
 
 - [ ] **C2. 补全 spec 内容**
   - 「涉及文件清单」：标注实际创建/修改的文件
+  - 「原子任务卡」：确认每张任务卡的完成标准和验证命令均已满足
   - 「变更记录」：追加一条：`| <今天> | <spec_id> | 实现完成 |`
 
 - [ ] **C3. 移动文件到 done/**
@@ -103,7 +126,7 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
   - spec 文件 frontmatter 的 `status` == `done`
   - spec 文件实际路径在 `<日期>/done/` 下
   - AGENT.md 表中该行 `status` == `done`，`path` 指向 `done/` 目录
-  - 运行 `npx agent-docs validate`（或 `npm run spec:validate`）确认通过
+  - 运行 `npm run spec:validate` 确认通过
 
 - [ ] **C8. 宣布完成**
   - 向用户报告：功能已实现并完成文档回写，spec 路径 `<path>`
@@ -138,6 +161,7 @@ mkdir -p docs/agent/{_templates,modules,$(date +%Y-%m-%d)/{todo,done,deprecated}
 
 - **AGENT.md 是唯一入口**：AI 每次先读它，禁止全树扫描 `find` / `glob`
 - **spec 是编码唯一依据**：不按 spec 编码 = 违反规范
+- **原子任务卡是执行唯一入口**：implementation plan 未拆卡或 preflight 未通过，禁止开工
 - **三处一致**：frontmatter.status、文件路径、AGENT.md 表，必须同步
 - **日期目录不变**：文件永远留在创建日期目录下，只改 `todo / done / deprecated` 子目录
 - **完成 = HARD-GATE**：测试通过后必须完成 C1-C8 全部步骤
@@ -146,6 +170,9 @@ mkdir -p docs/agent/{_templates,modules,$(date +%Y-%m-%d)/{todo,done,deprecated}
 
 ❌ 跳过初始化直接开发  
 ❌ 不读 spec 就编码  
+❌ 只写粗粒度 implementation plan，不拆原子任务卡
+❌ preflight 未通过就先改代码、事后补计划
+❌ 用“实现功能/修改相关文件/统一测试”等模糊任务绕过原子化
 ❌ 开发完成后忘记移动文件  
 ❌ 只改 spec frontmatter 不更新 AGENT.md  
 ❌ 只改 AGENT.md 不更新模块文档  
@@ -167,10 +194,11 @@ mkdir -p docs/agent/{_templates,modules,$(date +%Y-%m-%d)/{todo,done,deprecated}
 AI：
 1. [A 初始化] 读 AGENT.md
 2. [B2b] 创建 SPEC-YYYYMMDD-01-session-persistence.md
-3. [按 spec 编码]
-4. [测试通过]
-5. [C1-C8] 勾选 → 移动 done/ → 更新 AGENT.md + module
-6. 报告：✓ 已实现并完成文档回写
+3. [B4-B5] 将 implementation plan 拆为 TASK-01..N 原子任务卡，plan_ready=true
+4. [B6] agent-docs preflight SPEC-YYYYMMDD-01（必须通过）
+5. [B7] 按依赖顺序逐卡实现并逐卡验证
+6. [C1-C8] 勾选 → 移动 done/ → 更新 AGENT.md + module
+7. 报告：✓ 已实现并完成文档回写
 ```
 
 ---
@@ -178,4 +206,4 @@ AI：
 **文档位置**：`docs/agent/`  
 **模板位置**：`docs/agent/_templates/`  
 **规范详情**：`docs/agent/README.md`  
-**验证命令**：`npx agent-docs validate`
+**验证命令**：`npm run spec:validate`
