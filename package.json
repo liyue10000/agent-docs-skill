@@ -20,6 +20,7 @@
     "test": "node --test tests/*.test.js",
     "prepack": "npm test",
     "install:cli": "node bin/agent-docs.js install-cli",
+    "ingest": "node bin/agent-docs.js ingest",
     "spec:validate": "node bin/agent-docs.js validate",
     "spec:preflight": "node bin/agent-docs.js preflight"
   },

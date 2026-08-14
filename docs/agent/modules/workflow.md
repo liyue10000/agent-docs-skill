@@ -3,7 +3,7 @@ doc_type: module
 module: workflow
 title: AI 文档驱动工作流
 updated: 2026-08-14
-implemented_specs: [SPEC-20260727-01, SPEC-20260814-01]
+implemented_specs: [SPEC-20260727-01, SPEC-20260814-01, SPEC-20260814-02]
 ---
 
 # AI 文档驱动工作流模块
@@ -13,6 +13,7 @@ implemented_specs: [SPEC-20260727-01, SPEC-20260814-01]
 - 定义功能 spec 从规划、开工、实现到完成回写的强制门禁。
 - 提供 CLI 校验能力，阻止未完成详细规划的 spec 进入编码阶段。
 - 提供 `install-cli`，把 `agent-docs` 安装到用户 PATH，避免 npm prefix 不在 PATH 时命令不可用。
+- 提供 `ingest`，将 DelveMind 原子包按 detailed_spec 转为 SPEC 条目并索引到 AGENT Inbox。
 
 ## 公共接口 / 契约
 
@@ -20,6 +21,8 @@ implemented_specs: [SPEC-20260727-01, SPEC-20260814-01]
 validatePreflight(docsDir, specId): PreflightResult
 formatPreflightReport(result): string
 installCli(args, options): InstallCliResult
+ingestDelveMind(inputPath, options): IngestResult
+formatIngestReport(result): string
 ```
 
 ## API 端点
@@ -37,7 +40,7 @@ installCli(args, options): InstallCliResult
 ## 依赖关系
 
 - **依赖**：Node.js 文件系统、spec 模板和 AGENT.md 索引。
-- **被依赖**：`agent-docs preflight` / `install-cli` CLI、docs-management skill。
+- **被依赖**：`agent-docs preflight` / `install-cli` / `ingest` CLI、docs-management skill。
 
 ## 变更历史
 
@@ -46,3 +49,4 @@ installCli(args, options): InstallCliResult
 | 2026-07-27 | SPEC-20260727-01 | 创建原子任务规划门禁规格 |
 | 2026-07-27 | SPEC-20260727-01 | 增加原子任务 preflight 与项目本地自包含运行时 |
 | 2026-08-14 | SPEC-20260814-01 | 增加 install-cli，默认把命令装进 ~/.local/bin |
+| 2026-08-14 | SPEC-20260814-02 | 增加 DelveMind ingest 与 AGENT Inbox 表 |

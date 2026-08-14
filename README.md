@@ -121,6 +121,7 @@ npm run spec:validate
 | `agent-docs init [dir] --skill-dir <path>` | 初始化文档并把 skill 安装到指定目录 |
 | `agent-docs validate [--docs-dir <path>]` | 校验 frontmatter、文件路径和索引状态的一致性 |
 | `agent-docs preflight <spec-id> [--docs-dir <path>]` | 校验原子任务卡和依赖图，作为编码前门禁 |
+| `agent-docs ingest <zip-or-dir> [--docs-dir] [--module] [--force]` | 摄入 DelveMind 原子包 → SPEC todo + inbox |
 | `agent-docs install-skill [--cursor] [--target <dir>]` | 只安装 skill，不创建文档结构 |
 | `agent-docs install-skill --skill-dir <path>` | 把完整 skill 安装到指定目录 |
 
@@ -132,8 +133,9 @@ npm run spec:validate
 
 ```text
 docs/agent/
-├── AGENT.md                       # AI 唯一入口：状态和路径索引
+├── AGENT.md                       # AI 唯一入口：状态表 + Inbox 表
 ├── README.md                      # 文档规范
+├── inbox/                         # DelveMind 等外部原子包归档（只经 Inbox 表索引）
 ├── _templates/
 │   ├── spec.template.md           # 功能完整实现规格模板
 │   └── module.template.md         # 模块当前真相模板
@@ -148,6 +150,16 @@ docs/agent/
 ```
 
 日期目录始终表示 spec 的创建日期。功能状态变化时，只在同一日期目录的 `todo`、`done`、`deprecated` 之间移动。
+
+### 摄入 DelveMind 原子包
+
+```bash
+agent-docs ingest path/to/delvemind-pack.zip
+# 或已解压目录
+agent-docs ingest path/to/extracted/ --module imported
+```
+
+每个 `detailed_spec` 生成一条 `todo` SPEC（含从 Task Card 映射的 `TASK-NN`），原始包落入 `inbox/<pack_id>/`。`plan_ready` 默认为 `false`，需核对后 preflight。
 
 ## 接入 Agent 规则
 
@@ -192,7 +204,7 @@ npm test
 npm pack --dry-run
 ```
 
-当前测试覆盖文档三处一致性、原子任务卡解析、计划就绪状态、未知/循环依赖、CLI 门禁、模板结构、目标项目初始化和自定义 skill 安装。
+当前测试覆盖文档三处一致性、原子任务卡解析、计划就绪状态、未知/循环依赖、CLI 门禁、DelveMind ingest、模板结构、目标项目初始化和自定义 skill 安装。
 
 ## License
 

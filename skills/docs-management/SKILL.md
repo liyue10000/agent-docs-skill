@@ -20,7 +20,7 @@ whenToUse: ① 接手项目做任何开发前（初始化）；② 开始功能�
 
 - **场景 A**：新会话接手项目 → 调用本 skill 初始化
 - **场景 B**：开始实现某功能 → 调用本 skill 定位/创建 spec → preflight
-- **场景 C**：开发完成、测试通过 → 完工判定 → HARD-GATE 回写文档
+- **场景 D**：收到 DelveMind 原子包 → `ingest` → 读 Inbox/状态表 → 核对 → preflight → 开发
 
 ## Checklist（逐项执行）
 
@@ -141,6 +141,20 @@ whenToUse: ① 接手项目做任何开发前（初始化）；② 开始功能�
   - 向用户报告：功能已实现并完成文档回写，spec 路径 `<path>`
   - 若 C0 未通过：明确报告未闭合项，**不要**声称开发闭环已完成
 
+## DelveMind 原子包摄入（外部文档）
+
+- [ ] **E1. 摄入包**
+  - 运行 `agent-docs ingest <delvemind.zip|dir> [--module imported] [--docs-dir docs/agent]`
+  - 只读 `AGENT.md` 的 **来源包（Inbox）** 表与 **状态总览** 表定位新 todo，**禁止扫描 `inbox/` 树**
+
+- [ ] **E2. 核对并开工**
+  - 对每个新 SPEC：核对「原子任务卡」字段与 DelveMind 原卡一致
+  - 补全「涉及文件清单」映射到本仓库路径
+  - `plan_ready: true` 后运行 `npm run spec:preflight -- <spec_id>`
+
+- [ ] **E3. 按常规定义开发**
+  - 通过 preflight 后按 B7 → C0 → C1–C8 执行（与手写 spec 相同）
+
 ## 废弃流程（功能不再使用时）
 
 - [ ] **D1.** 移动文件到 `<日期>/deprecated/`
@@ -191,7 +205,7 @@ mkdir -p docs/agent/{_templates,modules,$(date +%Y-%m-%d)/{todo,done,deprecated}
 ❌ 文件移动到其他日期目录  
 ❌ **假完成**：类型/helper/单测已有、生产主链路未接线，却勾选验收项并移入 `done/`  
 ❌ 用「全量测试通过」替代逐条验收反查  
-❌ 明知有未闭合项仍宣布「开发闭环已完成」；应保持 `todo` 或缩小 Spec 验收范围  
+❌ 收到 DelveMind 包后 glob 扫描 `inbox/` 而非读 AGENT.md Inbox 表  
 
 ## Swarm 场景下的 Spec 使用（可选）
 

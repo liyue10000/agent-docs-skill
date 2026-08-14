@@ -7,6 +7,7 @@ const {
   preflight,
   installSkill,
   installCli,
+  ingest,
 } = require('../lib/commands');
 
 const [,, cmd, ...args] = process.argv;
@@ -20,6 +21,8 @@ Commands:
   install-cli [--bin-dir <path>] [--no-path] [--force]
                                  Symlink agent-docs into ~/.local/bin (or --bin-dir)
                                  and ensure that directory is exported on PATH
+  ingest <zip-or-dir> [--docs-dir <path>] [--module <key>] [--force]
+                                 Import DelveMind atomic package → SPEC todos + inbox
   validate [--docs-dir <path>]   Validate three-way consistency
   preflight <spec-id> [--docs-dir <path>]
                                  Block coding until the implementation plan is
@@ -35,6 +38,8 @@ Examples:
   agent-docs init
   agent-docs init ./my-project --cursor
   agent-docs init ./my-project --no-cli
+  agent-docs ingest ./delvemind-pack.zip
+  agent-docs ingest ./delvemind-pack.zip --module platform --force
   agent-docs validate
   agent-docs preflight SPEC-20260727-01
   agent-docs install-skill --cursor
@@ -52,6 +57,7 @@ async function main() {
     preflight,
     'install-skill': installSkill,
     'install-cli': installCli,
+    ingest,
   };
 
   if (!commands[cmd]) {

@@ -2,11 +2,13 @@
 doc_type: agent_index
 updated: YYYY-MM-DD
 totals: { todo: 0, done: 0, deprecated: 0 }
+inbox: { packs: 0 }
 ---
 
 # Agent 文档索引
 
 > **AI 工作流**：先读本文件定位 → 再按 `path` 精确读取单个 spec / module，**禁止全树扫描**。
+> **外部摄入**：`agent-docs ingest <delvemind.zip>` → 读 Inbox 表与状态总览，**禁止扫描 inbox/**。
 > 维护规则见 `docs-management` skill 与 `README.md`。
 
 ## 状态总览（机器可读表）
@@ -15,6 +17,13 @@ totals: { todo: 0, done: 0, deprecated: 0 }
 
 | spec_id | 标题 | status | module | created | completed | path |
 |---------|------|--------|--------|---------|-----------|------|
+
+## 来源包（Inbox）
+
+> DelveMind 等外部原子包索引。AI 只读本表，**禁止扫描 inbox/** 目录树。
+
+| pack_id | title | imported | specs | path |
+|---------|-------|----------|-------|------|
 
 ## 模块文档清单
 
