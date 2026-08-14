@@ -1,7 +1,7 @@
 ---
 doc_type: agent_index
-updated: 2026-07-27
-totals: { todo: 0, done: 1, deprecated: 0 }
+updated: 2026-08-14
+totals: { todo: 0, done: 2, deprecated: 0 }
 ---
 
 # Agent 文档索引
@@ -16,6 +16,8 @@ totals: { todo: 0, done: 1, deprecated: 0 }
 | spec_id | 标题 | status | module | created | completed | path |
 |---------|------|--------|--------|---------|-----------|------|
 | SPEC-20260727-01 | 开工前原子任务规划门禁 | done | workflow | 2026-07-27 | 2026-07-27 | 2026-07-27/done/SPEC-20260727-01-atomic-task-planning-gate.md |
+| SPEC-20260814-01 | CLI install-cli 将 agent-docs 安装到 PATH | done | workflow | 2026-08-14 | 2026-08-14 | 2026-08-14/done/SPEC-20260814-01-install-cli-path.md |
+
 
 ## 模块文档清单
 

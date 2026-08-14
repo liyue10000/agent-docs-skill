@@ -43,6 +43,10 @@ For every spec, these must match:
 
 Date directory = **creation date** forever; only the status subdirectory changes.
 
+## CLI install path
+
+`agent-docs install-cli` (also run by default from `init`) symlinks the package CLI into `~/.local/bin` (or `--bin-dir`) and, when that directory is missing from `PATH`, appends an export to `~/.bashrc` / `~/.profile` / `~/.zshrc`. This avoids the common failure mode where `npm link` installs into a custom npm prefix that is not on `PATH`, leaving `agent-docs: command not found`. Use `--no-cli` on `init` or `--no-path` on `install-cli` to skip those steps.
+
 ## Non-goals
 
 - No snapshot/versioning of module docs beyond change history tables
@@ -63,4 +67,4 @@ Date directory = **creation date** forever; only the status subdirectory changes
 1. Skill: `skills/docs-management/SKILL.md`
 2. Templates: AGENT / README / spec / module
 3. Validator: `scripts/validate-specs.js`
-4. CLI: `init` | `validate` | `preflight` | `install-skill`
+4. CLI: `install-cli` | `init` | `validate` | `preflight` | `install-skill`

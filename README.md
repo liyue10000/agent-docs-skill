@@ -50,23 +50,32 @@ frontmatter.status = 文件所在状态目录 = AGENT.md 中的 status
 
 ## 安装
 
-### 从 GitHub 直接安装
+推荐用 `install-cli` 把命令装进 `~/.local/bin`（多数 Linux / macOS 默认在 PATH 中）。这比单独 `npm link` 更可靠：自定义 npm prefix（如 `~/.npm-global`）经常不在 PATH，会导致 `agent-docs: command not found`。
 
 ```bash
 git clone https://github.com/liyue10000/agent-docs-skill.git
 cd agent-docs-skill
-npm link
+npm run install:cli
+# 等价：node bin/agent-docs.js install-cli
 
+# 若提示 PATH 已写入 shell 配置，请新开终端，或执行：hash -r
 agent-docs --help
+```
+
+需要装到系统目录（例如 root 会话）时：
+
+```bash
+node bin/agent-docs.js install-cli --bin-dir /usr/local/bin --force
 ```
 
 也可以在不全局安装的情况下运行：
 
 ```bash
 npx github:liyue10000/agent-docs-skill --help
+node /path/to/agent-docs-skill/bin/agent-docs.js validate
 ```
 
-> 如果后续发布到 npm，可直接使用 `npm install --global agent-docs` 或 `npx agent-docs`。
+> 如果后续发布到 npm，可直接使用 `npm install --global agent-docs` 或 `npx agent-docs`；安装后仍建议再跑一次 `agent-docs install-cli`，确保命令落在真实 PATH 目录。
 
 ## 快速开始
 
@@ -105,15 +114,17 @@ npm run spec:validate
 
 | 命令 | 说明 |
 |------|------|
-| `agent-docs init [dir]` | 创建 `docs/agent/`、模板，并安装 Claude skill |
+| `agent-docs install-cli [--bin-dir]` | 将 `agent-docs` 软链到 `~/.local/bin`（或指定目录），并确保 PATH |
+| `agent-docs init [dir]` | 创建 `docs/agent/`、模板、项目本地运行时，并默认执行 `install-cli` |
 | `agent-docs init [dir] --cursor` | 初始化文档并安装 Cursor skill |
+| `agent-docs init [dir] --no-cli` | 初始化文档但不安装全局/用户 PATH 命令 |
 | `agent-docs init [dir] --skill-dir <path>` | 初始化文档并把 skill 安装到指定目录 |
 | `agent-docs validate [--docs-dir <path>]` | 校验 frontmatter、文件路径和索引状态的一致性 |
 | `agent-docs preflight <spec-id> [--docs-dir <path>]` | 校验原子任务卡和依赖图，作为编码前门禁 |
 | `agent-docs install-skill [--cursor] [--target <dir>]` | 只安装 skill，不创建文档结构 |
 | `agent-docs install-skill --skill-dir <path>` | 把完整 skill 安装到指定目录 |
 
-`init` 会把可执行运行时复制到目标项目的 `.agent-docs/`，并创建 `spec:validate`、`spec:preflight` npm scripts。首次通过 `npx` 初始化后，即使没有全局安装或 npm cache 已清理，项目内门禁仍可执行。
+`init` 会把可执行运行时复制到目标项目的 `.agent-docs/`，创建 `spec:validate`、`spec:preflight` npm scripts，并默认调用 `install-cli`，让 `agent-docs` 命令在新开 shell 后可用。首次通过 `npx` 初始化后，即使没有全局 npm link，项目内门禁与用户 PATH 命令仍可执行。
 
 环境变量 `AGENT_DOCS_DIR` 可覆盖默认文档目录 `docs/agent`。
 

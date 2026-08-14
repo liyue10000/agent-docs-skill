@@ -155,6 +155,7 @@ whenToUse: ① 接手项目做任何开发前（初始化）；② 开始功能�
 ```bash
 npx agent-docs init
 # 或本地：node path/to/agent-docs/bin/agent-docs.js init
+# 仅安装 PATH 命令：npm run install:cli  /  agent-docs install-cli
 ```
 
 手动步骤：

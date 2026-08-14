@@ -32,7 +32,7 @@ describe('agent-docs CLI', () => {
     const target = path.join(FIXTURE_ROOT, 'consumer');
     fs.mkdirSync(target, { recursive: true });
     fs.writeFileSync(path.join(target, 'package.json'), '{"name":"consumer"}\n', 'utf8');
-    const result = runCli(['init', target]);
+    const result = runCli(['init', target, '--no-cli']);
 
     assert.equal(result.status, 0, result.stderr);
     assert.ok(fs.existsSync(path.join(target, 'docs/agent/AGENT.md')));
@@ -61,12 +61,40 @@ describe('agent-docs CLI', () => {
     );
 
     const localCli = path.join(target, '.agent-docs/bin/agent-docs.js');
-    const repeatedInit = spawnSync(process.execPath, [localCli, 'init', target], {
+    const repeatedInit = spawnSync(process.execPath, [localCli, 'init', target, '--no-cli'], {
       cwd: target,
       encoding: 'utf8',
     });
     assert.equal(repeatedInit.status, 0, repeatedInit.stderr || repeatedInit.stdout);
     assert.match(repeatedInit.stdout, /runtime already active/);
+  });
+
+  it('install-cli symlinks agent-docs into a custom bin dir', () => {
+    const binDir = path.join(FIXTURE_ROOT, 'bin');
+    const result = runCli(['install-cli', '--bin-dir', binDir, '--no-path']);
+
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const linkPath = path.join(binDir, 'agent-docs');
+    assert.ok(fs.lstatSync(linkPath).isSymbolicLink());
+    assert.equal(
+      path.resolve(path.dirname(linkPath), fs.readlinkSync(linkPath)),
+      path.resolve(CLI),
+    );
+
+    const help = spawnSync(linkPath, ['--help'], { encoding: 'utf8' });
+    assert.equal(help.status, 0, help.stderr);
+    assert.match(help.stdout, /install-cli/);
+  });
+
+  it('init --no-cli skips user PATH symlink installation', () => {
+    const target = path.join(FIXTURE_ROOT, 'no-cli-project');
+    const binDir = path.join(FIXTURE_ROOT, 'should-not-exist-bin');
+    fs.mkdirSync(target, { recursive: true });
+    const result = runCli(['init', target, '--no-cli', '--bin-dir', binDir]);
+
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.equal(fs.existsSync(path.join(binDir, 'agent-docs')), false);
+    assert.doesNotMatch(result.stdout, /Installed CLI/);
   });
 
   it('installs the full skill into a custom destination', () => {
@@ -80,7 +108,7 @@ describe('agent-docs CLI', () => {
 
   it('passes preflight only for a ready atomic plan', () => {
     const target = path.join(FIXTURE_ROOT, 'consumer');
-    const initResult = runCli(['init', target]);
+    const initResult = runCli(['init', target, '--no-cli']);
     assert.equal(initResult.status, 0, initResult.stderr);
 
     const docsDir = path.join(target, 'docs/agent');
