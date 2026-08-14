@@ -12,7 +12,8 @@
 - **文档驱动开发**：开发前必须定位或创建完整实现 spec，明确接口、核心逻辑、边界条件、涉及文件和测试要求。
 - **原子任务规划门禁**：AI 必须把 implementation plan 拆成结构化任务卡，并通过 `preflight` 后才能开始编码。
 - **模块当前真相**：`modules/<module>.md` 持续记录模块职责、公共接口、关键决策和依赖关系。
-- **HARD-GATE 回写**：代码和测试完成后，必须同步 spec 状态、文件路径、索引和模块文档，才能宣布任务完成。
+- **COMPLETION-GATE**：勾选验收 / 移入 `done/` 前须确认主链路接线与业务调用方，禁止假完成。
+- **HARD-GATE 回写**：通过完工判定后，必须同步 spec 状态、文件路径、索引和模块文档，才能宣布任务完成。
 - **三处一致性校验**：自动检查 spec frontmatter、`todo/done/deprecated` 目录和 `AGENT.md` 索引是否一致。
 - **多 Agent 支持**：可安装到 Claude Code、Cursor、Codex 或任意自定义 skill 目录。
 
@@ -33,6 +34,8 @@ npm run spec:preflight -- <spec-id>（失败则禁止开工）
 按任务依赖顺序逐卡实现、逐卡验证
    ↓
 运行测试
+   ↓
+COMPLETION-GATE：逐条验收反查 + 确认主链路/业务调用方（禁止假完成）
    ↓
 HARD-GATE：更新 spec → 移动状态目录 → 更新索引和模块文档
    ↓
@@ -148,7 +151,7 @@ docs/agent/
 2. 开发前定位或创建完整 spec，并按 spec 实现。
 3. 把 implementation plan 拆成原子任务卡，运行 `npm run spec:preflight -- <spec-id>`；通过前禁止编码。
 4. 按卡片依赖顺序逐卡实现、逐卡验证。
-5. 测试通过后执行 HARD-GATE，更新 spec、索引和模块文档。
+5. 测试通过后先做 COMPLETION-GATE（逐条验收、主链路接线），再执行 HARD-GATE 更新 spec、索引和模块文档。
 6. 运行 `npm run spec:validate`，确认文档状态一致后再宣布完成。
 ```
 

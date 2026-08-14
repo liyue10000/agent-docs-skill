@@ -8,7 +8,7 @@
 - **开工前原子规划**：implementation plan 必须拆成 `TASK-NN` 原子任务卡，并通过 preflight。
 - **AI 可读性优先**：`AGENT.md` 单一入口 + 渐进式披露 + 固定章节锚点。
 - **状态三处一致**：每个 spec 的 `status` 字段、所在目录、`AGENT.md` 索引行，必须始终一致。
-- **强制维护**：开发完成是一道 HARD-GATE，必须回写文档（见 skill）。
+- **强制维护**：开发完成须先过 COMPLETION-GATE（禁止假完成），再执行 HARD-GATE 回写文档（见 skill）。
 
 ## 目录结构
 
@@ -39,7 +39,9 @@ docs/agent/
 新建 → todo/        （创建全量规格，AGENT.md 加一行）
        ↓ 规划完成
     preflight      （plan_ready=true，任务字段完整，依赖存在且无环）
-       ↓ 开发完成
+       ↓ 开发 + 测试
+    COMPLETION-GATE（逐条验收反查、主链路接线、业务调用方；禁止假完成）
+       ↓ 通过后
     done/        （勾选验收标准、移动文件、status=done、completed 填日期）
        ↓ 不再使用
     deprecated/  （填 deprecated_reason，模块文档变更历史标注）

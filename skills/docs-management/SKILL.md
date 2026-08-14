@@ -1,6 +1,7 @@
 ---
 name: docs-management
-description: Coding agent 初始化、文档驱动开发与强制文档维护。用于接手项目时读取 AGENT.md、功能开发前创建或读取实现 spec，以及开发完成后同步状态、索引和模块文档。
+description: Coding agent 初始化 + 文档驱动开发 + 强制文档维护。任何开发前必读 AGENT.md，按 spec 与原子任务卡编码，完成后回写状态。
+whenToUse: ① 接手项目做任何开发前（初始化）；② 开始功能开发前（建/读 spec + preflight）；③ 完成开发后（完工判定 + 回写维护）
 ---
 
 # Docs Management - 文档驱动开发与自动维护
@@ -12,13 +13,14 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
 1. **初始化（Bootstrap）**：会话开始时建立对文档体系与项目现状的认知
 2. **原子任务规划（PLANNING-GATE）**：把 implementation plan 解析为原子任务卡，通过 preflight 后才可编码
 3. **文档驱动开发**：不凭空开发，严格按任务卡的依赖顺序执行
-4. **强制维护（HARD-GATE）**：完成后必须回写状态、移动文件、更新索引
+4. **完工判定（COMPLETION-GATE）**：勾选验收 / 移入 `done/` 前，确认主链路真实落地，禁止假完成
+5. **强制维护（HARD-GATE）**：通过完工判定后必须回写状态、移动文件、更新索引
 
 ## 使用场景
 
 - **场景 A**：新会话接手项目 → 调用本 skill 初始化
-- **场景 B**：开始实现某功能 → 调用本 skill 定位/创建 spec
-- **场景 C**：开发完成、测试通过 → 调用本 skill 回写文档
+- **场景 B**：开始实现某功能 → 调用本 skill 定位/创建 spec → preflight
+- **场景 C**：开发完成、测试通过 → 完工判定 → HARD-GATE 回写文档
 
 ## Checklist（逐项执行）
 
@@ -50,7 +52,7 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
   - 用 `_templates/spec.template.md` 在 `<今天日期>/todo/` 创建新 spec
   - `spec_id` 格式：`SPEC-YYYYMMDD-NN`（查 AGENT.md 确定当天最大 NN，+1）
   - 文件名：`<spec-id>-<feature-kebab>.md`
-  - frontmatter 填充：`status: todo`, `created: <今天>`, `module: <关联模块>`
+  - frontmatter 填充：`status: todo`, `created: <今天>`, `module: <关联模块>`, `plan_ready: false`
   - **写全量实现设计**：数据模型、接口定义、核心逻辑、错误处理、边界条件、涉及文件清单、测试要求
   - 同步在 `AGENT.md` 状态总览表加一行，`totals.todo` +1
 
@@ -84,15 +86,22 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
   - 完成一张卡后立即运行该卡的验证命令并记录结果，再开始下一张
   - 接口签名、边界条件和错误处理必须与 spec 一致；发现 spec 错误先停止编码并修订计划
 
-### C. 开发完成后（HARD GATE，不可跳过）
+### C. 开发完成后（COMPLETION-GATE + HARD-GATE，不可跳过）
 
-<HARD-GATE>
-开发完成、测试通过后，必须执行以下所有步骤才能宣布任务完成。缺一不可。
-</HARD-GATE>
+<COMPLETION-GATE>
+测试通过 ≠ 可以移入 done。勾选验收项或执行 C1–C8 之前，必须先通过下列完工判定。任一项失败 → 保持 `todo`，或缩小 Spec 验收范围后再判定；禁止宣布「开发闭环已完成」。
+</COMPLETION-GATE>
+
+- [ ] **C0. 完工判定（禁止假完成）**
+  - **逐条验收反查**：对「需求规格（验收标准）」每一项指出生产路径证据（调用链、路由、UI 入口、配置接线等）；禁止用「全量测试通过」替代逐条反查
+  - **主链路接线**：类型 / helper / 单测已有但生产主链路未接线 → **未完成**，不得勾选对应验收项
+  - **业务调用方**：每个新增公共/关键符号至少有一处非 `tests/**` 的调用方；若确为「仅库导出、由下游接线」，须在验收项中显式缩小范围并写明，不得按「功能已上线」勾选
+  - **副作用有读取方**：gate、retry、sticky、cache、legacy flag、中间件等副作用，须确认存在触发或读取方；无人消费的死代码不算完成
+  - 项目若提供代码图 / 引用分析工具（如 Codegraph）或根目录 `AGENTS.md` 的完工细则，优先按项目细则执行；无则按本条通用规则自检
 
 - [ ] **C1. 勾选 spec 验收标准**
-  - 打开对应 spec 文件
-  - 逐项勾选「需求规格（验收标准）」中的 checkbox：`- [ ]` → `- [x]`
+  - 仅对 C0 已证实的项勾选：`- [ ]` → `- [x]`
+  - 同步勾选「测试要求」中已满足的项；未满足的项不得勾选
 
 - [ ] **C2. 补全 spec 内容**
   - 「涉及文件清单」：标注实际创建/修改的文件
@@ -126,10 +135,11 @@ description: Coding agent 初始化、文档驱动开发与强制文档维护。
   - spec 文件 frontmatter 的 `status` == `done`
   - spec 文件实际路径在 `<日期>/done/` 下
   - AGENT.md 表中该行 `status` == `done`，`path` 指向 `done/` 目录
-  - 运行 `npm run spec:validate` 确认通过
+  - 运行 `npm run spec:validate`（或 `npx agent-docs validate`）确认通过
 
 - [ ] **C8. 宣布完成**
   - 向用户报告：功能已实现并完成文档回写，spec 路径 `<path>`
+  - 若 C0 未通过：明确报告未闭合项，**不要**声称开发闭环已完成
 
 ## 废弃流程（功能不再使用时）
 
@@ -155,28 +165,32 @@ mkdir -p docs/agent/{_templates,modules,$(date +%Y-%m-%d)/{todo,done,deprecated}
 ```
 2. 从本包 `templates/` 复制 AGENT.md、README.md、spec/module 模板
 3. 基于项目 README / 目录结构生成 `modules/*.md`
-4. 安装 skill：`npx agent-docs install-skill`（Cursor 用 `--cursor`）
+4. 安装 skill：`npx agent-docs install-skill`（Cursor 用 `--cursor`；个人目录用 `--personal`）
 
 ## 关键原则
 
 - **AGENT.md 是唯一入口**：AI 每次先读它，禁止全树扫描 `find` / `glob`
 - **spec 是编码唯一依据**：不按 spec 编码 = 违反规范
 - **原子任务卡是执行唯一入口**：implementation plan 未拆卡或 preflight 未通过，禁止开工
+- **主链路落地才算完成**：仅有类型/helper/单测、无生产接线 = 假完成，禁止移入 `done/`
 - **三处一致**：frontmatter.status、文件路径、AGENT.md 表，必须同步
 - **日期目录不变**：文件永远留在创建日期目录下，只改 `todo / done / deprecated` 子目录
-- **完成 = HARD-GATE**：测试通过后必须完成 C1-C8 全部步骤
+- **完成 = C0 + HARD-GATE**：测试通过后必须先过完工判定，再完成 C1–C8
 
 ## 反模式（禁止）
 
 ❌ 跳过初始化直接开发  
 ❌ 不读 spec 就编码  
-❌ 只写粗粒度 implementation plan，不拆原子任务卡
-❌ preflight 未通过就先改代码、事后补计划
-❌ 用“实现功能/修改相关文件/统一测试”等模糊任务绕过原子化
+❌ 只写粗粒度 implementation plan，不拆原子任务卡  
+❌ preflight 未通过就先改代码、事后补计划  
+❌ 用“实现功能/修改相关文件/统一测试”等模糊任务绕过原子化  
 ❌ 开发完成后忘记移动文件  
 ❌ 只改 spec frontmatter 不更新 AGENT.md  
 ❌ 只改 AGENT.md 不更新模块文档  
 ❌ 文件移动到其他日期目录  
+❌ **假完成**：类型/helper/单测已有、生产主链路未接线，却勾选验收项并移入 `done/`  
+❌ 用「全量测试通过」替代逐条验收反查  
+❌ 明知有未闭合项仍宣布「开发闭环已完成」；应保持 `todo` 或缩小 Spec 验收范围  
 
 ## Swarm 场景下的 Spec 使用（可选）
 
@@ -184,7 +198,7 @@ mkdir -p docs/agent/{_templates,modules,$(date +%Y-%m-%d)/{todo,done,deprecated}
 
 1. 每个 agent 开始工作前必须先读取对应 spec（不凭空开发）
 2. agent 间传递 `spec_id`（字符串），而非完整 spec 内容
-3. Coder / Tester 完成后，由 Reviewer 统一执行 HARD-GATE 回写
+3. Coder / Tester 完成后，由 Reviewer 统一执行 **C0 完工判定 + HARD-GATE** 回写
 
 ## 示例工作流
 
@@ -197,8 +211,9 @@ AI：
 3. [B4-B5] 将 implementation plan 拆为 TASK-01..N 原子任务卡，plan_ready=true
 4. [B6] agent-docs preflight SPEC-YYYYMMDD-01（必须通过）
 5. [B7] 按依赖顺序逐卡实现并逐卡验证
-6. [C1-C8] 勾选 → 移动 done/ → 更新 AGENT.md + module
-7. 报告：✓ 已实现并完成文档回写
+6. [C0] 逐条验收反查 + 确认主链路/业务调用方
+7. [C1-C8] 勾选 → 移动 done/ → 更新 AGENT.md + module
+8. 报告：✓ 已实现并完成文档回写
 ```
 
 ---
@@ -206,4 +221,5 @@ AI：
 **文档位置**：`docs/agent/`  
 **模板位置**：`docs/agent/_templates/`  
 **规范详情**：`docs/agent/README.md`  
-**验证命令**：`npm run spec:validate`
+**验证命令**：`npm run spec:validate` / `npx agent-docs validate`  
+**开工门禁**：`npm run spec:preflight -- <spec-id>`
