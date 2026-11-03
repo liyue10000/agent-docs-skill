@@ -6,19 +6,26 @@
 
 - **文档驱动开发**：先有 spec（全量实现规格），AI 按 spec 编码；不是凭空开发。
 - **开工前原子规划**：implementation plan 必须拆成 `TASK-NN` 原子任务卡，并通过 preflight。
-- **AI 可读性优先**：`AGENT.md` 单一入口 + 渐进式披露 + 固定章节锚点。
-- **状态三处一致**：每个 spec 的 `status` 字段、所在目录、`AGENT.md` 索引行，必须始终一致。
-- **强制维护**：开发完成须先过 COMPLETION-GATE（禁止假完成），再执行 HARD-GATE 回写文档（见 skill）。
+- **AI 可读性优先**：`AGENT.md` 只保留活动面（todo）+ 渐进式披露 + 固定章节锚点。
+- **状态一致**：每个 spec 的 `status` 字段、所在目录、登记表（todo→AGENT.md；done/deprecated→DONE.md）必须始终一致。
+- **强制维护**：开发完成须先过 COMPLETION-GATE（禁止假完成），再执行 HARD-GATE 回写文档（AGENT.md 移出 → DONE.md 归档，见 skill）。
 
 ## 目录结构
 
 ```
 docs/agent/
-├── AGENT.md                 # AI 入口索引（全局导航，AI 自动维护）
+├── AGENT.md                 # 活动面：未关闭线 + todo SPEC + open 问题（AI 自动维护）
+├── DONE.md                  # 完成归档：done/deprecated SPEC + 已关闭线 + 历史记录
 ├── README.md                # 本文件（给人看）
 ├── _templates/
 │   ├── spec.template.md     # 功能全量规格模板
-│   └── module.template.md   # 模块逻辑文档模板
+│   ├── module.template.md   # 模块逻辑文档模板
+│   ├── ref.template.md      # 归档参照指针模板
+│   └── supplement.template.md # 开放问题补充模板
+├── supplements/             # 开放问题补充（用户确认后的项目决策）
+├── inbox/                   # 外部归档包原文（只经 AGENT.md 索引，禁止扫描）
+├── refs/                    # 归档参照指针（模糊时按需读取）
+├── deprecated/              # 废弃留档（含 taskcards 历史索引桩）
 ├── <YYYY-MM-DD>/            # 按「创建日期」归档
 │   ├── todo/                # 待实现
 │   ├── done/                # 已实现
@@ -42,16 +49,18 @@ docs/agent/
        ↓ 开发 + 测试
     COMPLETION-GATE（逐条验收反查、主链路接线、业务调用方；禁止假完成）
        ↓ 通过后
-    done/        （勾选验收标准、移动文件、status=done、completed 填日期）
+    done/        （勾选验收标准、移动文件、status=done、completed 填日期；
+                   AGENT.md 删行 → DONE.md 归档一行）
        ↓ 不再使用
-    deprecated/  （填 deprecated_reason，模块文档变更历史标注）
+    deprecated/  （填 deprecated_reason；同样 AGENT.md 移出 → DONE.md 归档）
 ```
 
-## 三类文档
+## 文档分工
 
 1. **功能 spec**：单个功能的全量实现规格，AI 据此直接编码。
 2. **模块逻辑文档**：模块的稳定架构 + 当前公共接口 + 变更历史。
-3. **AGENT.md 索引**：全局导航与状态总览，AI 的唯一入口。
+3. **AGENT.md 活动面**：未关闭线 + todo SPEC + open 问题；查进度只读本文件。
+4. **DONE.md 完成归档**：done/deprecated 明细 + 已关闭线 + 历史记录；默认不注入。
 
 ## 谁来维护
 
@@ -67,8 +76,8 @@ npm run spec:preflight -- SPEC-YYYYMMDD-NN
 
 **检查项**：
 1. spec `frontmatter.status` 与文件所在目录一致
-2. spec 路径与 `AGENT.md` 表中 `path` 一致
-3. `AGENT.md` 表中 `status` 与 frontmatter 一致
+2. spec 路径与登记表中 `path` 一致（todo→AGENT.md；done/deprecated→DONE.md）
+3. 登记表 `status` 与 frontmatter 一致；AGENT.md 不得出现 done/deprecated 行
 4. 路径格式符合 `<created-date>/{todo|done|deprecated}/<spec-id>-*.md`
 
 `preflight` 额外检查：
@@ -77,3 +86,15 @@ npm run spec:preflight -- SPEC-YYYYMMDD-NN
 2. 存在至少一张 `TASK-NN` 原子任务卡
 3. 每张卡具有目标、输入、输出、涉及文件、依赖、执行步骤、完成标准和验证命令
 4. TASK ID 唯一、依赖存在且依赖图无环
+
+## DelveMind 归档（archive-only ingest）
+
+`ingest` 仅做归档：原文拷入 `inbox/<pack_id>/`、建立 `refs/` 参照指针与 `supplements/` 空目录、登记 `AGENT.md` Inbox 行。  
+**taskcard 机制已废弃**：ingest 不建任务卡索引桩、不写任务卡总览；`inbox/` 原文仅作归档证据，不驱动状态。  
+开发载体始终是日期目录下的 day SPEC（`<今天>/todo/SPEC-*.md`）。
+
+```bash
+agent-docs ingest path/to/pack.zip --module imported
+```
+
+历史 DelveMind 工作流规范（已废弃，仅溯源）见 skill `references/delvemind-workflow.md`。

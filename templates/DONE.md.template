@@ -1,0 +1,30 @@
+---
+doc_type: agent_done
+updated: YYYY-MM-DD
+totals: { done: 0, deprecated: 0 }
+---
+
+# Agent 完成归档（DONE.md）
+
+> **本文件只归档** done / deprecated SPEC 与已关闭开发线；不承载开工门禁。
+> 活动中的 todo 见 [AGENT.md](AGENT.md)。禁止把未完成 SPEC 写成 done 塞进本文件。
+> 查历史完成项、对账证据时再读本文件；默认不作为活动面注入。
+
+## 功能规格归档（done / deprecated）
+
+> 完工回写：SPEC 文件移入 `<创建日期>/done|deprecated/` 后，**从 AGENT.md 移除该行**，
+> 在下表追加一行。`status` 必须与 frontmatter、状态目录一致。
+
+| spec_id | 标题 | status | module | created | completed | path |
+|---------|------|--------|--------|---------|-----------|------|
+
+## 已关闭开发线
+
+> 已 `done` / `deprecated` 的开发线连同验收/收尾证据摘要迁入此处。
+
+| 线 | 状态 | 计划入口（inbox 归档） | 验收/收尾证据 | 明细登记 |
+|----|------|------------------------|--------------|----------|
+
+## 历史安排与复核（按日留档）
+
+> 已完结的今日安排、待办复核、去重排期等过程记录放本节，按日期倒序；不驱动当前状态。

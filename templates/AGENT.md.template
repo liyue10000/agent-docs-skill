@@ -2,36 +2,74 @@
 doc_type: agent_index
 updated: YYYY-MM-DD
 totals: { todo: 0, done: 0, deprecated: 0 }
+oq_totals: { open: 0, resolved: 0, deferred: 0, waived: 0 }
 inbox: { packs: 0 }
+done_ref: DONE.md
 ---
 
-# Agent 文档索引
+# Agent 文档索引（todo 活动面）
 
-> **AI 工作流**：先读本文件定位 → 再按 `path` 精确读取单个 spec / module，**禁止全树扫描**。
-> **外部摄入**：`agent-docs ingest <delvemind.zip>` → 读 Inbox 表与状态总览，**禁止扫描 inbox/**。
-> 维护规则见 `docs-management` skill 与 `README.md`。
+> **分册**：本文件**只登记 todo**（未开工/在制/未过门）；done / deprecated 明细一律在
+> [DONE.md](DONE.md)，禁止写回本文件（避免活动面注入过长）。
+> **新功能开发**：按当天日期建 `<今天>/todo/SPEC-YYYYMMDD-NN-<slug>.md`（全量实现规格），在下表登记一行；`spec:preflight` 通过前禁止编码。
+> **开放问题**：`status: open` 的项**逐条**向用户确认（一次一问），写入 `supplements/` 后再开发。
+> **taskcard 机制已废弃**（DelveMind 任务卡索引桩留档 `deprecated/taskcards/`）；`inbox/` 原文仅作归档证据，不驱动状态。
+> **禁止**全树扫描 `inbox/`、`refs/`、`deprecated/`。
 
-## 状态总览（机器可读表）
+## 开发线总览（仅未关闭线）
 
-> 每个功能 spec 一行。`status` 必须与文件实际所在目录、文件 frontmatter 三者一致。
+> 只保留 `todo` / `进行中/收尾未过门` 线。已 `done`/`deprecated` 的线连同证据摘要迁 `DONE.md`。
+> 状态口径：`todo` = 未开工或方案阶段；`进行中/收尾未过门` = 已实施但存在登记在案的开放门（不可视为 done）。
+
+| 线 | 状态 | 计划入口（inbox 归档） | 验收/收尾证据 | 明细登记 |
+|----|------|------------------------|--------------|----------|
+
+## 功能规格总览（仅 todo，按 day 管理）
+
+> 只出现 `status: todo` 行。规格按日期目录管理：`<创建日期>/{todo,done,deprecated}/SPEC-*.md`，文件永不换日期目录。
+> `status` 必须与 frontmatter、所在状态目录三者一致；完工后本行移入 `DONE.md`。
+> 开工前 `npm run spec:preflight -- <SPEC-xxx>`。
 
 | spec_id | 标题 | status | module | created | completed | path |
 |---------|------|--------|--------|---------|-----------|------|
 
 ## 来源包（Inbox）
 
-> DelveMind 等外部原子包索引。AI 只读本表，**禁止扫描 inbox/** 目录树。
+> 外部归档包。只经本表索引，**禁止扫描 inbox/** 目录树。
+> 下表 `task_cards` 为归档原文卡数（历史口径，不驱动状态）。
 
-| pack_id | title | imported | specs | path |
-|---------|-------|----------|-------|------|
+| pack_id | title | imported | task_cards | refs | path |
+|---------|-------|----------|------------|------|------|
+
+## 开放问题总览（补充决策）
+
+> 从原文提取开放决策，**逐条向用户确认**后写入 `supplements/<pack_id>/`。
+> `status: open` 的项在开发相关功能前须已 `resolved` 或按 SUP 文档执行。
+> `impacts_tc` 列仅历史 schema（taskcard 已废弃），新条目填 `—`。
+
+| sup_id | decision_ids | 问题摘要 | status | pack_id | decided | supplement_path | impacts_tc |
+|--------|--------------|----------|--------|---------|---------|-----------------|------------|
 
 ## 模块文档清单
 
-> 模块逻辑文档是各模块「当前真相」。AI 理解某模块时只读对应一份。
+> 各线入口导航；**任务状态一律以 AGENT.md（todo）/ DONE.md（done）登记为准**，inbox 原文与各线 README 仅为归档证据。
 
 | module | 职责一句话 | path |
 |--------|-----------|------|
 
-## 日期归档
+## 文档架构
 
-> 按「创建日期」归档。文件永不换日期目录，只在该日期内 todo → done / deprecated 间移动。
+```text
+docs/agent/
+├── AGENT.md                      # 本文件：todo 活动面（未关闭线 + todo SPEC + open 问题）
+├── DONE.md                       # 完成归档（done/deprecated SPEC + 已关闭线 + 历史记录）
+├── <YYYY-MM-DD>/                 # L1 开发主文档（day SPEC，唯一开发载体）
+│   └── {todo,done,deprecated}/SPEC-*.md
+├── supplements/<pack_id>/        # L2 开放问题补充（用户确认后的项目决策）
+│   └── SUP-YYYYMMDD-NN-*.md
+├── inbox/<pack_id>/              # L3 归档证据（Task Card / Detail Spec / Plan 原文）
+├── refs/<pack_id>/               # L3 历史参照指针（模糊时按需读取）
+├── deprecated/                   # 废弃留档（含 taskcards 历史索引桩）
+├── modules/                      # 模块文档
+└── _templates/                   # 模板（spec / module / ref / supplement）
+```

@@ -1,240 +1,112 @@
 ---
 name: docs-management
-description: Coding agent 初始化 + 文档驱动开发 + 强制文档维护。任何开发前必读 AGENT.md，按 spec 与原子任务卡编码，完成后回写状态。
-whenToUse: ① 接手项目做任何开发前（初始化）；② 开始功能开发前（建/读 spec + preflight）；③ 完成开发后（完工判定 + 回写维护）
+description: AGENT.md 只登记 todo SPEC + DONE.md 归档 done 的 docs/agent 架构。开发前读 AGENT.md 定位并按当天日期建全量 SPEC；开放问题逐条澄清写 supplements；preflight 通过后编码；完工过 COMPLETION-GATE/HARD-GATE 后从 AGENT.md 移入 DONE.md。taskcard 机制已废弃（2026-10-14，留档 deprecated/taskcards/）。
+whenToUse: ① 查项目进度/开发线状态（只读 AGENT.md）；② 新功能开发（建 day SPEC → preflight → 编码 → 回写）；③ 开放问题澄清与 supplements 补充；④ 完工状态回写（AGENT.md 移出 → DONE.md 归档）与 validate。
 ---
 
-# Docs Management - 文档驱动开发与自动维护
+# Docs Management — AGENT.md 活动面 + DONE.md 归档 + day SPEC 开发管理
 
-让 coding agent 在开发时自动遵循项目文档规范，实现文档驱动开发（doc-driven）与开发完成后的强制文档回写。
+**管理模型（2026-10-14 起；2026-11-03 补充 todo/done 分册）**：
 
-## 核心职责
+- **`AGENT.md` = 活动工作面，只登记 todo**（未开工/在制/未过门）。用户查进度、agent 定位开发线
+  只读本文件；体量必须保持可注入，**禁止**把 done/deprecated 明细堆回来。
+- **`DONE.md` = 完成归档**，承接 done / deprecated SPEC 行、已关闭开发线与历史复核记录。
+  默认不注入；追溯完成项、对账历史证据时再读。
+- SPEC 仍按 **day（日期目录）** 管理，是唯一开发载体；DelveMind taskcard 机制已废弃
+  （索引桩留档 `deprecated/taskcards/`，`inbox/` 原文仅作归档证据，不驱动状态）。
 
-1. **初始化（Bootstrap）**：会话开始时建立对文档体系与项目现状的认知
-2. **原子任务规划（PLANNING-GATE）**：把 implementation plan 解析为原子任务卡，通过 preflight 后才可编码
-3. **文档驱动开发**：不凭空开发，严格按任务卡的依赖顺序执行
-4. **完工判定（COMPLETION-GATE）**：勾选验收 / 移入 `done/` 前，确认主链路真实落地，禁止假完成
-5. **强制维护（HARD-GATE）**：通过完工判定后必须回写状态、移动文件、更新索引
+**docs/agent 架构**：`AGENT.md`(todo 活动面) + `DONE.md`(done 归档) +
+`<日期>/{todo,done,deprecated}/SPEC-*.md`(开发载体) + `supplements/`(开放问题补充) +
+`inbox/`(归档证据) + `deprecated/`(废弃留档)。
+历史 DelveMind 工作流规范（已废弃，仅溯源）：[references/delvemind-workflow.md](references/delvemind-workflow.md)
 
-## 使用场景
+## 文档层级
 
-- **场景 A**：新会话接手项目 → 调用本 skill 初始化
-- **场景 B**：开始实现某功能 → 调用本 skill 定位/创建 spec → preflight
-- **场景 D**：收到 DelveMind 原子包 → `ingest` → 读 Inbox/状态表 → 核对 → preflight → 开发
+| 层 | 路径 | 角色 |
+|----|------|------|
+| 活动面 | `AGENT.md` | **只登记 todo**：开发线（未关闭）+ 功能规格（todo）+ 开放问题（open）+ Inbox |
+| 归档 | `DONE.md` | **done/deprecated 明细**：SPEC 行 + 已关闭开发线 + 历史安排/复核 |
+| L1 | `<创建日期>/{todo,done,deprecated}/SPEC-*.md` | **开发主文档**（全量实现规格，按 day 管理，永不换日期目录） |
+| L2 | `supplements/<pack>/SUP-*.md` | 开放问题补充（用户确认后的项目决策） |
+| L3 | `inbox/<pack>/...` + `refs/<pack>/REF-*.md` | 归档证据与历史参照（不驱动状态） |
+| 废弃 | `deprecated/` | 合并去重被取代版本 + taskcards 历史索引桩 |
 
-## Checklist（逐项执行）
+**分册铁律**：
 
-<CHECKLIST>
-### A. 初始化（每个开发会话首次进入项目时）
+- `AGENT.md` 功能规格总览**只出现 `status: todo` 行**；done / deprecated 行只允许出现在 `DONE.md`。
+- `AGENT.md` 开发线总览只保留未关闭线（`todo` / `进行中/收尾未过门`）；已 `done`/`deprecated`
+  的线连同其证据摘要迁 `DONE.md`。
+- `AGENT.md` 可留一行 `totals` 计数（含 done 总数）与 `DONE.md` 指针，**不留 done 明细**。
+- open 的开放问题留 `AGENT.md`；resolved/deferred/waived 的 SUP 明细以 supplements 正文为准，
+  总览表可在归档时收紧为计数。
 
-- [ ] **A1. 读取规范本身**
-  - 读 `docs/agent/README.md` 理解文档体系运作方式
-  - 读 `docs/agent/_templates/spec.template.md` 和 `module.template.md` 了解模板结构
+## A. 开发流（day SPEC）
 
-- [ ] **A2. 读取项目现状**
-  - 读 `docs/agent/AGENT.md` → 掌握 `totals`、全部 spec 状态、模块清单
-  - 如果 `docs/agent/` 不存在 → 运行 `npx agent-docs init` 或按「首次初始化」节创建骨架
+### A1. 定位（只读 AGENT.md）
 
-- [ ] **A3. 确认理解**
-  - 在内部确认：我知道有哪些模块、哪些功能在 todo/done、当前 totals 是什么
+读 `AGENT.md` 三张表定位：开发线总览（看未关闭线与归属）→ 功能规格总览（**仅 todo**，找既有
+SPEC 或确认需新建）。历史完成项按需读 `DONE.md`。禁止扫描 inbox/refs/deprecated 目录树；
+归档细节按开发线「计划入口」列按需进入。
 
-### B. 开发开始前（文档驱动）
+### A2. 建 day SPEC（开发主文档）
 
-- [ ] **B1. 在 AGENT.md 定位相关 spec 和 module**
-  - 搜索 `AGENT.md` 状态总览表，找是否已有相关 spec
-  - 记下关联的 `module` 字段
+没有既有 SPEC 就先建：`docs/agent/<今天>/todo/SPEC-YYYYMMDD-NN-<slug>.md`
+（模板：`_templates/spec.template.md`；spec_id = 创建日期 + 当天序号，全局唯一）。
+内容 = 全量实现规格（背景/验收 EARS/非目标/架构/任务拆解/验证命令），
+AGENT.md 功能规格总览同步加一行（**此时 status=todo**）。**没有主文档禁止开工。**
 
-- [ ] **B2a. 已有 todo spec → 精确读取作为编码依据**
-  - 按 `AGENT.md` 表中的 `path` 精确读取该 spec
-  - 这是规划的**唯一依据**，必须先核对「全量实现设计」与「原子任务卡」一致
+### A3. 开放问题澄清（存在开放决策时强制）
 
-- [ ] **B2b. 新功能 → 创建全量规格 spec**
-  - 用 `_templates/spec.template.md` 在 `<今天日期>/todo/` 创建新 spec
-  - `spec_id` 格式：`SPEC-YYYYMMDD-NN`（查 AGENT.md 确定当天最大 NN，+1）
-  - 文件名：`<spec-id>-<feature-kebab>.md`
-  - frontmatter 填充：`status: todo`, `created: <今天>`, `module: <关联模块>`, `plan_ready: false`
-  - **写全量实现设计**：数据模型、接口定义、核心逻辑、错误处理、边界条件、涉及文件清单、测试要求
-  - 同步在 `AGENT.md` 状态总览表加一行，`totals.todo` +1
+SPEC 或需求含开放决策时，**逐条**向用户确认（一次一问，禁止批量假设、禁止编造参数），
+把可执行结论写入 `supplements/<pack>/SUP-YYYYMMDD-NN-<slug>.md`
+（frontmatter `status: resolved|deferred|waived`，确认前 `open`），AGENT.md 开放问题总览加行。
+`status: open` 的相关问题禁止开工；开发中发现新开放问题：暂停编码回到本步。
 
-- [ ] **B3. 读取关联模块文档**
-  - 读 `modules/<module>.md` 理解该模块当前接口、设计决策、依赖关系
-  - 确保 implementation plan 与模块现有设计一致
+### A4. 原子任务卡 + preflight
 
-- [ ] **B4. 将 implementation plan 解析为原子任务卡（PLANNING-GATE）**
-  - 在 spec 的「原子任务卡」章节创建 `TASK-NN` 卡片，不能只在聊天消息或临时 plan 中拆分
-  - 每张卡必须填写：目标、输入、输出、涉及文件、依赖、执行步骤、完成标准、验证命令
-  - 一张卡只允许一个主要结果，并且必须可独立执行、独立验证；若同时改变多个不相关行为，继续拆分
-  - 依赖必须只引用本 spec 内存在的 TASK ID，形成无环有向图
-  - 必须覆盖 implementation plan 的全部实现内容、测试和必要文档，且不得添加超出 spec 的工作
-  - 禁止模糊卡片：如“实现功能”“修改相关文件”“处理异常”“完成全部测试”
+implementation plan 拆成 SPEC 内 `## 原子任务卡` 的 TASK-NN 卡
+（目标/输入/输出/涉及文件/依赖/执行步骤/完成标准/验证命令），
+`npm run spec:preflight -- SPEC-xxx` 通过前**禁止编码**。
 
-- [ ] **B5. 审查任务粒度并标记计划就绪**
-  - 逐卡检查：单一输出、精确文件、明确步骤、客观完成标准、可运行验证命令
-  - 检查任务之间没有遗漏、重叠、未知依赖或循环依赖
-  - 仅在全部检查通过后，将 spec frontmatter 的 `plan_ready` 改为 `true`
+### A5. 开发与闭环（三态 + 分册回写）
 
-- [ ] **B6. 执行开工前机器门禁（不可跳过）**
-  - 运行 `npm run spec:preflight -- <spec_id>`（由初始化生成的项目本地 `.agent-docs` 运行时执行）
-  - 如果命令失败，必须回到 B4/B5 修复 spec；禁止通过口头说明、自行判断或先写代码后补卡片绕过
+按 TASK 依赖顺序逐张实现、逐张验证：
 
-<PLANNING-GATE>
-在 `preflight` 返回成功之前，不得创建或修改任何实现代码、测试代码、迁移文件或运行会改变项目状态的实现命令。允许的动作仅限读取、分析和完善 spec/module 文档。
-</PLANNING-GATE>
+- **todo → done**：SPEC 文件移 `<日期>/done/`，`status: done`，`completed` 填日期；
+  **AGENT.md 删掉该行**，**DONE.md 功能规格归档表追加一行**；开发线若同时关闭则整行迁 DONE.md。
+- **→ deprecated**：SPEC 文件移 `<日期>/deprecated/`，填 `deprecated_reason`；
+  同样从 AGENT.md 移出、迁入 DONE.md（归档表 status 写 deprecated）。
+- **三处一致**：`frontmatter.status` = 状态目录名 = 登记表
+  （todo → AGENT.md；done/deprecated → DONE.md）。
 
-- [ ] **B7. 按依赖顺序开始执行任务卡**
-  - 每次只执行一张依赖已满足的任务卡，严格限制在卡片列出的文件与输出内
-  - 完成一张卡后立即运行该卡的验证命令并记录结果，再开始下一张
-  - 接口签名、边界条件和错误处理必须与 spec 一致；发现 spec 错误先停止编码并修订计划
+## B. 完工 HARD-GATE
 
-### C. 开发完成后（COMPLETION-GATE + HARD-GATE，不可跳过）
+C0 逐条验收反查（对照 SPEC 验收标准 + 主链路/业务调用方接线，禁止假完成）→ 回写 SPEC →
+文件移 done → **AGENT.md 移出、DONE.md 归档**（功能规格行 + 开发线行 + totals）→
+`npm run spec:validate`。
 
-<COMPLETION-GATE>
-测试通过 ≠ 可以移入 done。勾选验收项或执行 C1–C8 之前，必须先通过下列完工判定。任一项失败 → 保持 `todo`，或缩小 Spec 验收范围后再判定；禁止宣布「开发闭环已完成」。
-</COMPLETION-GATE>
+## C. 进度查看（用户口径）
 
-- [ ] **C0. 完工判定（禁止假完成）**
-  - **逐条验收反查**：对「需求规格（验收标准）」每一项指出生产路径证据（调用链、路由、UI 入口、配置接线等）；禁止用「全量测试通过」替代逐条反查
-  - **主链路接线**：类型 / helper / 单测已有但生产主链路未接线 → **未完成**，不得勾选对应验收项
-  - **业务调用方**：每个新增公共/关键符号至少有一处非 `tests/**` 的调用方；若确为「仅库导出、由下游接线」，须在验收项中显式缩小范围并写明，不得按「功能已上线」勾选
-  - **副作用有读取方**：gate、retry、sticky、cache、legacy flag、中间件等副作用，须确认存在触发或读取方；无人消费的死代码不算完成
-  - 项目若提供代码图 / 引用分析工具（如 Codegraph）或根目录 `AGENTS.md` 的完工细则，优先按项目细则执行；无则按本条通用规则自检
-
-- [ ] **C1. 勾选 spec 验收标准**
-  - 仅对 C0 已证实的项勾选：`- [ ]` → `- [x]`
-  - 同步勾选「测试要求」中已满足的项；未满足的项不得勾选
-
-- [ ] **C2. 补全 spec 内容**
-  - 「涉及文件清单」：标注实际创建/修改的文件
-  - 「原子任务卡」：确认每张任务卡的完成标准和验证命令均已满足
-  - 「变更记录」：追加一条：`| <今天> | <spec_id> | 实现完成 |`
-
-- [ ] **C3. 移动文件到 done/**
-  - 将 spec 文件从 `<创建日期>/todo/` 移动到 `<创建日期>/done/`
-  - **注意**：日期目录不变（永远是创建日期），只改状态子目录
-
-- [ ] **C4. 更新 spec frontmatter**
-  - `status: done`
-  - `completed: <今天日期>`
-
-- [ ] **C5. 更新 AGENT.md**
-  - 在状态总览表找到该 spec_id 行，修改：
-    - `status` 列 → `done`
-    - `completed` 列 → `<今天日期>`
-    - `path` 列 → `<创建日期>/done/<spec-id>-<feature>.md`
-  - 更新 `totals` 计数：`todo` -1, `done` +1
-  - 更新 `updated` 字段为今天
-
-- [ ] **C6. 更新模块文档**
-  - 打开 `modules/<module>.md`
-  - **公共接口/契约** 节：如果新增/修改了公共接口，同步更新这里的签名
-  - **变更历史** 节：追加一条：`| <今天> | <spec_id> | <变更摘要一句话> |`
-  - frontmatter `implemented_specs` 数组追加该 `spec_id`
-  - `updated` 字段改为今天
-
-- [ ] **C7. 自检（三处一致性）**
-  - spec 文件 frontmatter 的 `status` == `done`
-  - spec 文件实际路径在 `<日期>/done/` 下
-  - AGENT.md 表中该行 `status` == `done`，`path` 指向 `done/` 目录
-  - 运行 `npm run spec:validate`（或 `npx agent-docs validate`）确认通过
-
-- [ ] **C8. 宣布完成**
-  - 向用户报告：功能已实现并完成文档回写，spec 路径 `<path>`
-  - 若 C0 未通过：明确报告未闭合项，**不要**声称开发闭环已完成
-
-## DelveMind 原子包摄入（外部文档）
-
-- [ ] **E1. 摄入包**
-  - 运行 `agent-docs ingest <delvemind.zip|dir> [--module imported] [--docs-dir docs/agent]`
-  - 只读 `AGENT.md` 的 **来源包（Inbox）** 表与 **状态总览** 表定位新 todo，**禁止扫描 `inbox/` 树**
-
-- [ ] **E2. 核对并开工**
-  - 对每个新 SPEC：核对「原子任务卡」字段与 DelveMind 原卡一致
-  - 补全「涉及文件清单」映射到本仓库路径
-  - `plan_ready: true` 后运行 `npm run spec:preflight -- <spec_id>`
-
-- [ ] **E3. 按常规定义开发**
-  - 通过 preflight 后按 B7 → C0 → C1–C8 执行（与手写 spec 相同）
-
-## 废弃流程（功能不再使用时）
-
-- [ ] **D1.** 移动文件到 `<日期>/deprecated/`
-- [ ] **D2.** frontmatter：`status: deprecated`，填写 `deprecated_reason`
-- [ ] **D3.** 更新 AGENT.md 表与 totals
-- [ ] **D4.** 模块文档变更历史标注废弃
-
-## 首次初始化（项目尚无 docs/agent/ 时）
-
-推荐：
-
-```bash
-npx agent-docs init
-# 或本地：node path/to/agent-docs/bin/agent-docs.js init
-# 仅安装 PATH 命令：npm run install:cli  /  agent-docs install-cli
-```
-
-手动步骤：
-
-1. 创建目录骨架：
-```bash
-mkdir -p docs/agent/{_templates,modules,$(date +%Y-%m-%d)/{todo,done,deprecated}}
-```
-2. 从本包 `templates/` 复制 AGENT.md、README.md、spec/module 模板
-3. 基于项目 README / 目录结构生成 `modules/*.md`
-4. 安装 skill：`npx agent-docs install-skill`（Cursor 用 `--cursor`；个人目录用 `--personal`）
+**看进度 = 只读 AGENT.md**：未关闭开发线 + todo SPEC + open 开放问题。
+**追溯完成 = 打开 DONE.md**（不作为默认注入）。各线 README/progress 台账与
+AGENT.md/DONE.md 冲突时以两册登记为准，并须把核实结论回写对应册。
 
 ## 关键原则
 
-- **AGENT.md 是唯一入口**：AI 每次先读它，禁止全树扫描 `find` / `glob`
-- **spec 是编码唯一依据**：不按 spec 编码 = 违反规范
-- **原子任务卡是执行唯一入口**：implementation plan 未拆卡或 preflight 未通过，禁止开工
-- **主链路落地才算完成**：仅有类型/helper/单测、无生产接线 = 假完成，禁止移入 `done/`
-- **三处一致**：frontmatter.status、文件路径、AGENT.md 表，必须同步
-- **日期目录不变**：文件永远留在创建日期目录下，只改 `todo / done / deprecated` 子目录
-- **完成 = C0 + HARD-GATE**：测试通过后必须先过完工判定，再完成 C1–C8
+- **AGENT.md 只登记 todo**：done/deprecated 一律 DONE.md；避免活动面注入过长
+- **DONE.md 只归档**：不承载开工门禁，不出现未完成 SPEC 的假 done
+- **SPEC 按 day**：创建日期定目录，永不换日期目录；看进度 = AGENT.md，查完成 = DONE.md
+- **taskcard 已废弃**：不 ingest、不建索引桩；历史桩在 `deprecated/taskcards/`
+- **preflight SPEC-xxx** = plan_ready + TASK-NN 完整 + 依赖无环；通过才编码
+- **开放问题一次一问**，结论落 supplements，open 禁止开工
 
-## 反模式（禁止）
+## 反模式
 
-❌ 跳过初始化直接开发  
-❌ 不读 spec 就编码  
-❌ 只写粗粒度 implementation plan，不拆原子任务卡  
-❌ preflight 未通过就先改代码、事后补计划  
-❌ 用“实现功能/修改相关文件/统一测试”等模糊任务绕过原子化  
-❌ 开发完成后忘记移动文件  
-❌ 只改 spec frontmatter 不更新 AGENT.md  
-❌ 只改 AGENT.md 不更新模块文档  
-❌ 文件移动到其他日期目录  
-❌ **假完成**：类型/helper/单测已有、生产主链路未接线，却勾选验收项并移入 `done/`  
-❌ 用「全量测试通过」替代逐条验收反查  
-❌ 收到 DelveMind 包后 glob 扫描 `inbox/` 而非读 AGENT.md Inbox 表  
-
-## Swarm 场景下的 Spec 使用（可选）
-
-多 agent 协作时，spec 是团队共享的真相来源：
-
-1. 每个 agent 开始工作前必须先读取对应 spec（不凭空开发）
-2. agent 间传递 `spec_id`（字符串），而非完整 spec 内容
-3. Coder / Tester 完成后，由 Reviewer 统一执行 **C0 完工判定 + HARD-GATE** 回写
-
-## 示例工作流
-
-```
-用户：实现用户会话持久化
-
-AI：
-1. [A 初始化] 读 AGENT.md
-2. [B2b] 创建 SPEC-YYYYMMDD-01-session-persistence.md
-3. [B4-B5] 将 implementation plan 拆为 TASK-01..N 原子任务卡，plan_ready=true
-4. [B6] agent-docs preflight SPEC-YYYYMMDD-01（必须通过）
-5. [B7] 按依赖顺序逐卡实现并逐卡验证
-6. [C0] 逐条验收反查 + 确认主链路/业务调用方
-7. [C1-C8] 勾选 → 移动 done/ → 更新 AGENT.md + module
-8. 报告：✓ 已实现并完成文档回写
-```
-
----
-
-**文档位置**：`docs/agent/`  
-**模板位置**：`docs/agent/_templates/`  
-**规范详情**：`docs/agent/README.md`  
-**验证命令**：`npm run spec:validate` / `npx agent-docs validate`  
-**开工门禁**：`npm run spec:preflight -- <spec-id>`
+❌ 把 done/deprecated SPEC 明细写回 AGENT.md（或长期不迁出）
+❌ 扫描 inbox/refs/deprecated 全树找任务
+❌ 无 SPEC 直接编码；或 SPEC 缺 TASK-NN 就开工
+❌ 一次假设多个开放问题的答案；编造用户未确认的参数
+❌ 以归档台账/README 的状态为准而不回写 AGENT.md / DONE.md
+❌ 测试绿就宣布完成，跳过 COMPLETION-GATE 验收反查
+❌ SPEC 换日期目录（状态迁移只在同日期的 todo/done/deprecated 之间）
+❌ 只改 SPEC 文件状态、忘记分册回写（AGENT.md 移出 + DONE.md 归档）

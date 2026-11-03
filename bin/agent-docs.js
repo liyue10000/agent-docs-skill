@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-'use strict';
+"use strict";
 
 const {
   init,
   validate,
   preflight,
   installSkill,
+  uninstallSkill,
   installCli,
   ingest,
-} = require('../lib/commands');
+  syncSupplements,
+} = require("../lib/commands");
 
-const [,, cmd, ...args] = process.argv;
+const [, , cmd, ...args] = process.argv;
 
 const help = `Usage: agent-docs <command> [options]
 
@@ -22,15 +24,22 @@ Commands:
                                  Symlink agent-docs into ~/.local/bin (or --bin-dir)
                                  and ensure that directory is exported on PATH
   ingest <zip-or-dir> [--docs-dir <path>] [--module <key>] [--force]
-                                 Import DelveMind atomic package → SPEC todos + inbox
+                                 Import DelveMind package → inbox archive + refs
+                                 pointers (archive-only; no taskcard stubs)
   validate [--docs-dir <path>]   Validate three-way consistency
+  sync-supplements [sup-id] [--docs-dir <path>]
+                                 (legacy) Propagate confirmed open questions to
+                                 impacted Task Card indexes; no-op when no legacy
+                                 TC indexes exist (taskcard deprecated)
   preflight <spec-id> [--docs-dir <path>]
-                                 Block coding until the implementation plan is
-                                 split into valid atomic task cards
+                                 Block coding until the SPEC's 「## 原子任务卡」
+                                 TASK-NN cards are complete and dependency-acyclic
   install-skill [--cursor] [--personal] [--target <dir>] [--skill-dir <path>]
                                  Install docs-management skill
                                  (default: .claude/skills; --cursor → .cursor/skills;
                                   --personal → ~/.cursor/skills/docs-management)
+  uninstall-skill [--cursor] [--personal] [--target <dir>] [--skill-dir <path>] [--force]
+                                 Remove docs-management skill from the same destinations
 
 Examples:
   agent-docs install-cli
@@ -41,12 +50,16 @@ Examples:
   agent-docs ingest ./delvemind-pack.zip
   agent-docs ingest ./delvemind-pack.zip --module platform --force
   agent-docs validate
+  agent-docs sync-supplements
+  agent-docs sync-supplements SUP-20260814-01
   agent-docs preflight SPEC-20260727-01
   agent-docs install-skill --cursor
+  agent-docs uninstall-skill --cursor
+  agent-docs uninstall-skill --target ./my-project
 `;
 
 async function main() {
-  if (!cmd || cmd === '-h' || cmd === '--help') {
+  if (!cmd || cmd === "-h" || cmd === "--help") {
     console.log(help);
     process.exit(cmd ? 0 : 1);
   }
@@ -54,9 +67,11 @@ async function main() {
   const commands = {
     init,
     validate,
+    "sync-supplements": syncSupplements,
     preflight,
-    'install-skill': installSkill,
-    'install-cli': installCli,
+    "install-skill": installSkill,
+    "uninstall-skill": uninstallSkill,
+    "install-cli": installCli,
     ingest,
   };
 
