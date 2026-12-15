@@ -1,4 +1,4 @@
 interface:
-  display_name: "Task Card Dev Management"
-  short_description: "Task Card-first development; SPEC is index only; refs on demand"
-  default_prompt: "Use $docs-management for DelveMind Task Card dev: full retrieve → architecture → code → Closeout; SPEC is status index only."
+  display_name: "Docs Management"
+  short_description: "Maintain docs/agent ledger: day SPECs, AGENT.md/DONE.md state transitions, health check"
+  default_prompt: "Use $docs-management to read AGENT.md, run ncode docs validate, and apply the matching state-transition checklist."

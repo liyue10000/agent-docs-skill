@@ -1,112 +1,123 @@
 ---
 name: docs-management
-description: AGENT.md 只登记 todo SPEC + DONE.md 归档 done 的 docs/agent 架构。开发前读 AGENT.md 定位并按当天日期建全量 SPEC；开放问题逐条澄清写 supplements；preflight 通过后编码；完工过 COMPLETION-GATE/HARD-GATE 后从 AGENT.md 移入 DONE.md。taskcard 机制已废弃（2026-10-14，留档 deprecated/taskcards/）。
-whenToUse: ① 查项目进度/开发线状态（只读 AGENT.md）；② 新功能开发（建 day SPEC → preflight → 编码 → 回写）；③ 开放问题澄清与 supplements 补充；④ 完工状态回写（AGENT.md 移出 → DONE.md 归档）与 validate。
+description: 维护本仓库 docs/agent 任务台账（AGENT.md 只登记 todo，DONE.md 归档 done/deprecated，SPEC 按创建日期目录三态管理，开放问题写 supplements）。负责查进度、建 SPEC、规划与 preflight、进度回写、完工/回收/废弃/接管的成套状态迁移，以及台账体检与漂移修复。
+whenToUse: ① 查项目进度或某条开发线 / SPEC 的状态；② 开新功能前建 SPEC、拆任务卡、preflight；③ 开发中回写进度、勾 AC；④ 完工、按用户要求回收归档、废弃、合并接管；⑤ 开放问题澄清与 SUP 裁决；⑥ validate 报错、登记与实际不符、或用户说「状态不对 / 帮我对账」。
 ---
 
-# Docs Management — AGENT.md 活动面 + DONE.md 归档 + day SPEC 开发管理
+# Docs Management — docs/agent 台账维护
 
-**管理模型（2026-10-14 起；2026-11-03 补充 todo/done 分册）**：
+台账的真相是三处同时成立：**SPEC frontmatter.status = SPEC 所在状态目录 = 登记册**
+（todo → AGENT.md；done / deprecated → DONE.md）。所有状态改动都是成套改动，做一半就是漂移。
 
-- **`AGENT.md` = 活动工作面，只登记 todo**（未开工/在制/未过门）。用户查进度、agent 定位开发线
-  只读本文件；体量必须保持可注入，**禁止**把 done/deprecated 明细堆回来。
-- **`DONE.md` = 完成归档**，承接 done / deprecated SPEC 行、已关闭开发线与历史复核记录。
-  默认不注入；追溯完成项、对账历史证据时再读。
-- SPEC 仍按 **day（日期目录）** 管理，是唯一开发载体；DelveMind taskcard 机制已废弃
-  （索引桩留档 `deprecated/taskcards/`，`inbox/` 原文仅作归档证据，不驱动状态）。
+## 0. 工具
 
-**docs/agent 架构**：`AGENT.md`(todo 活动面) + `DONE.md`(done 归档) +
-`<日期>/{todo,done,deprecated}/SPEC-*.md`(开发载体) + `supplements/`(开放问题补充) +
-`inbox/`(归档证据) + `deprecated/`(废弃留档)。
-历史 DelveMind 工作流规范（已废弃，仅溯源）：[references/delvemind-workflow.md](references/delvemind-workflow.md)
+| 命令 | 用途 |
+|------|------|
+| `ncode docs validate` | 只读对账两册、SPEC、SUP、开发线。`npm run spec:validate` 同义 |
+| `ncode docs preflight SPEC-xxx` | 只读检查某个 todo SPEC 是否可开工（登记、plan_ready、任务卡、设计节、open SUP） |
+| `ncode docs status` | 产品项目（`.specify/`）的文档阶段，**不是**本仓库台账 |
+| `--family ver` | 产品版本台账（VER-xxx）；本仓库研发台账用默认 `spec` |
+| `--docs-dir <PATH>` | 指定 docs/agent 目录，缺省取 `AGENT_DOCS_DIR` 或 `./docs/agent` |
 
-## 文档层级
+- validate 只读，不会帮你改文件。末行「0 个错误」才算过；`[历史提示]` 是旧的重复编号，不修。
+- validate **不查**：两册 `updated` 日期、登记标题是否和 frontmatter.title 相符、AC 勾选和状态是否
+  匹配、相对链接是否随文件移动更新。这些靠本 skill 的迁移清单和体检兜住。
+- 不写脚本批量改台账（仓库规范禁止）。逐文件编辑；文件移动用 `git mv`。
 
-| 层 | 路径 | 角色 |
-|----|------|------|
-| 活动面 | `AGENT.md` | **只登记 todo**：开发线（未关闭）+ 功能规格（todo）+ 开放问题（open）+ Inbox |
-| 归档 | `DONE.md` | **done/deprecated 明细**：SPEC 行 + 已关闭开发线 + 历史安排/复核 |
-| L1 | `<创建日期>/{todo,done,deprecated}/SPEC-*.md` | **开发主文档**（全量实现规格，按 day 管理，永不换日期目录） |
-| L2 | `supplements/<pack>/SUP-*.md` | 开放问题补充（用户确认后的项目决策） |
-| L3 | `inbox/<pack>/...` + `refs/<pack>/REF-*.md` | 归档证据与历史参照（不驱动状态） |
-| 废弃 | `deprecated/` | 合并去重被取代版本 + taskcards 历史索引桩 |
+## 1. 目录与分册
 
-**分册铁律**：
+| 位置 | 内容 |
+|------|------|
+| `AGENT.md` | 活动面：未关闭开发线、todo SPEC、开放问题表（含 resolved 行，校验只读这里）、Inbox、模块清单 |
+| `DONE.md` | 归档：done / deprecated SPEC 行、已关闭开发线、「历史安排与复核」 |
+| `<创建日期>/{todo,done,deprecated}/SPEC-*.md` | 唯一开发载体。**永不换日期目录**，只在同日期三态间移动 |
+| `supplements/<pack>/SUP-*.md` | 用户裁决过的开放问题 |
+| `inbox/`、`refs/`、`deprecated/` | 历史证据，**禁止全树扫描**，只经登记表或开发线入口按需进入 |
+| `_templates/` | spec / supplement 模板。supplement 模板里的 `impacts_tc` 已废弃，用 `impacts_specs` |
 
-- `AGENT.md` 功能规格总览**只出现 `status: todo` 行**；done / deprecated 行只允许出现在 `DONE.md`。
-- `AGENT.md` 开发线总览只保留未关闭线（`todo` / `进行中/收尾未过门`）；已 `done`/`deprecated`
-  的线连同其证据摘要迁 `DONE.md`。
-- `AGENT.md` 可留一行 `totals` 计数（含 done 总数）与 `DONE.md` 指针，**不留 done 明细**。
-- open 的开放问题留 `AGENT.md`；resolved/deferred/waived 的 SUP 明细以 supplements 正文为准，
-  总览表可在归档时收紧为计数。
+DelveMind taskcard 机制 2026-10-14 已废弃，旧规范仅供溯源：
+[references/legacy-delvemind-workflow.md](references/legacy-delvemind-workflow.md)。
 
-## A. 开发流（day SPEC）
+## 2. 每次进入先做
 
-### A1. 定位（只读 AGENT.md）
+1. 读 `AGENT.md`（只读这本，DONE.md 按需）。
+2. 跑 `ncode docs validate`。有错误先修（见 §5），不要在已漂移的台账上叠新改动。
+3. 用户问某个 SPEC，就读那份 SPEC 的 frontmatter、AC 勾选、最近的变更记录，以 SPEC 正文和
+   代码为准判断真实进度，不以登记标题里的旧描述为准。
 
-读 `AGENT.md` 三张表定位：开发线总览（看未关闭线与归属）→ 功能规格总览（**仅 todo**，找既有
-SPEC 或确认需新建）。历史完成项按需读 `DONE.md`。禁止扫描 inbox/refs/deprecated 目录树；
-归档细节按开发线「计划入口」列按需进入。
+## 3. 状态模型
 
-### A2. 建 day SPEC（开发主文档）
+| 状态 | 进入条件 | 谁决定 |
+|------|---------|--------|
+| todo | 有全量 SPEC 并登记 | agent |
+| todo + `plan_ready: true` | 设计节、原子任务卡齐全，preflight 无错（或用户裁决继续） | agent；preflight 报错时由用户裁决 |
+| done（完工） | COMPLETION-GATE：每条 AC 有生产路径证据并已勾选，主链路与调用方已接线，SPEC 要求的全量测试 / Demo / 交付完成 | agent 逐条反查后执行 |
+| done（回收归档） | 用户明确要求先归档、测试统一做；AC 不勾，SPEC 内写「开发归档与统一测试」交接节 | **只能由用户决定** |
+| deprecated | 范围剔除、被取代、被接管；必须写 `deprecated_reason` | 用户（或用户已裁决的接管方案） |
 
-没有既有 SPEC 就先建：`docs/agent/<今天>/todo/SPEC-YYYYMMDD-NN-<slug>.md`
-（模板：`_templates/spec.template.md`；spec_id = 创建日期 + 当天序号，全局唯一）。
-内容 = 全量实现规格（背景/验收 EARS/非目标/架构/任务拆解/验证命令），
-AGENT.md 功能规格总览同步加一行（**此时 status=todo**）。**没有主文档禁止开工。**
+「测试绿」「卡片都做完」不等于 done。不确定该不该关单时，把 AC 反查结果给用户看，由用户定。
 
-### A3. 开放问题澄清（存在开放决策时强制）
+## 4. 状态迁移
 
-SPEC 或需求含开放决策时，**逐条**向用户确认（一次一问，禁止批量假设、禁止编造参数），
-把可执行结论写入 `supplements/<pack>/SUP-YYYYMMDD-NN-<slug>.md`
-（frontmatter `status: resolved|deferred|waived`，确认前 `open`），AGENT.md 开放问题总览加行。
-`status: open` 的相关问题禁止开工；开发中发现新开放问题：暂停编码回到本步。
+每种迁移的完整改动清单在 [references/transitions.md](references/transitions.md)，动手前打开对应小节逐项做：
 
-### A4. 原子任务卡 + preflight
+| 场景 | 清单 |
+|------|------|
+| 新建 SPEC | T1（先按体检 H6 取号：本树三态目录、`main`、近期其它分支都要查） |
+| 规划就绪 / preflight | T2 |
+| 开发中回写进度 | T3：只改 SPEC 正文；AGENT 行仅在阶段变化时改括号卡点 |
+| 完工 | T4 |
+| 按用户要求回收 | T5 |
+| 废弃 | T6 |
+| 多个 SPEC 合并到一个 | T7 |
+| 开放问题新建 / 裁决 | T8 |
+| 开发线新开 / 关闭 | T9 |
 
-implementation plan 拆成 SPEC 内 `## 原子任务卡` 的 TASK-NN 卡
-（目标/输入/输出/涉及文件/依赖/执行步骤/完成标准/验证命令），
-`npm run spec:preflight -- SPEC-xxx` 通过前**禁止编码**。
+每套迁移共有的收尾，最容易漏：
 
-### A5. 开发与闭环（三态 + 分册回写）
+- 改了哪本册，就把那本 frontmatter 的 `updated` 改成今天；`totals` / `oq_totals` 按实际行数改。
+- 文件从 todo 移走后，`grep -rn '<日期>/todo/SPEC-xxx' docs/agent --include=*.md` 修掉旧相对链接。
+- 跑 `ncode docs validate`，0 错误再提交。登记改动和 SPEC 文件移动放在同一个 commit。
 
-按 TASK 依赖顺序逐张实现、逐张验证：
+### 登记行写法
 
-- **todo → done**：SPEC 文件移 `<日期>/done/`，`status: done`，`completed` 填日期；
-  **AGENT.md 删掉该行**，**DONE.md 功能规格归档表追加一行**；开发线若同时关闭则整行迁 DONE.md。
-- **→ deprecated**：SPEC 文件移 `<日期>/deprecated/`，填 `deprecated_reason`；
-  同样从 AGENT.md 移出、迁入 DONE.md（归档表 status 写 deprecated）。
-- **三处一致**：`frontmatter.status` = 状态目录名 = 登记表
-  （todo → AGENT.md；done/deprecated → DONE.md）。
+- AGENT 行标题 = frontmatter.title + 可选括号里一句当前卡点（≤20 字）。
+  测试数字、交付版本号、逐日进展写进 SPEC「变更记录 / 实施进展」，不写进登记标题。
+- DONE 行标题可附一句结论（如「按用户要求回收，29 条 AC 未勾」），保持一行可读。
+- SUP 行「问题摘要」一句话；细节在 SUP 正文。
 
-## B. 完工 HARD-GATE
+## 5. 体检与漂移修复
 
-C0 逐条验收反查（对照 SPEC 验收标准 + 主链路/业务调用方接线，禁止假完成）→ 回写 SPEC →
-文件移 done → **AGENT.md 移出、DONE.md 归档**（功能规格行 + 开发线行 + totals）→
-`npm run spec:validate`。
+用户说「状态不对」「对一下账」，或开工前 / 收工前，按
+[references/health-check.md](references/health-check.md) 跑 H1–H8（全部只读）。处置：
 
-## C. 进度查看（用户口径）
+- **机械错误直接修**：计数、`updated`、path、登记行在错的册、旧链接、登记标题过长。
+- **涉及状态判断的先问用户**：AC 全勾的 todo 要不要关、久未动的 todo 是否暂停或废弃、done 却
+  AC 未勾又没交接节的是否退回、open SUP 的裁决。一次问一个，附证据和建议。
+- 修完再跑一次 validate，把「已修」和「待用户裁决」分开汇报。
 
-**看进度 = 只读 AGENT.md**：未关闭开发线 + todo SPEC + open 开放问题。
-**追溯完成 = 打开 DONE.md**（不作为默认注入）。各线 README/progress 台账与
-AGENT.md/DONE.md 冲突时以两册登记为准，并须把核实结论回写对应册。
+## 6. 开放问题
 
-## 关键原则
+- 逐条问，一次一个；只把用户原话能支持的内容写进 `user_decision`，不编参数。
+- open 的 SUP 挂在 SPEC `related` 上时，该 SPEC preflight 报 `SUP_OPEN_BLOCKS_SPEC`，
+  把问题带给用户，由用户裁决。
+- 开发中冒出新的开放决策：先问用户，再按 T8 落 SUP。
 
-- **AGENT.md 只登记 todo**：done/deprecated 一律 DONE.md；避免活动面注入过长
-- **DONE.md 只归档**：不承载开工门禁，不出现未完成 SPEC 的假 done
-- **SPEC 按 day**：创建日期定目录，永不换日期目录；看进度 = AGENT.md，查完成 = DONE.md
-- **taskcard 已废弃**：不 ingest、不建索引桩；历史桩在 `deprecated/taskcards/`
-- **preflight SPEC-xxx** = plan_ready + TASK-NN 完整 + 依赖无环；通过才编码
-- **开放问题一次一问**，结论落 supplements，open 禁止开工
+## 7. 并行 worktree
+
+- 同一天多个 worktree 都会建 SPEC / SUP，取号必须连 `main` 和近期其它分支一起查（H6）。
+  合并时撞号：后合入的一方改号（文件名、frontmatter、登记行、所有引用一起改）。
+- 两册是合并冲突高发区：解冲突时两边的行都保留，再按实际文件重算 `totals`，跑 validate。
 
 ## 反模式
 
-❌ 把 done/deprecated SPEC 明细写回 AGENT.md（或长期不迁出）
-❌ 扫描 inbox/refs/deprecated 全树找任务
-❌ 无 SPEC 直接编码；或 SPEC 缺 TASK-NN 就开工
-❌ 一次假设多个开放问题的答案；编造用户未确认的参数
-❌ 以归档台账/README 的状态为准而不回写 AGENT.md / DONE.md
-❌ 测试绿就宣布完成，跳过 COMPLETION-GATE 验收反查
-❌ SPEC 换日期目录（状态迁移只在同日期的 todo/done/deprecated 之间）
-❌ 只改 SPEC 文件状态、忘记分册回写（AGENT.md 移出 + DONE.md 归档）
+- 只改 SPEC 的 status 或只移文件，不改登记册（或反过来）
+- 把 done / deprecated 行留在 AGENT.md，或把 todo 写进 DONE.md
+- 自己判断「差不多了」就走回收归档；或为了归档去勾未验证的 AC
+- 把进度流水账写进登记标题，导致标题和 SPEC 真实状态对不上
+- 只看 validate 通过就认为台账健康（它不查 `updated`、AC 勾选、标题、相对链接）
+- 为消掉 `[历史提示]` 去改旧 SPEC 的 ID 或文件名
+- 把 resolved 的 SUP 行挪到 DONE.md（校验只读 AGENT.md 的开放问题表）
+- 新 SUP 用 `impacts_tc` 关联 SPEC
+- SPEC 换日期目录；扫描 inbox / refs / deprecated 全树
+- 无 SPEC 直接编码；preflight / validate 报错不问用户就自行开工或停工

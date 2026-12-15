@@ -1,4 +1,8 @@
-# DelveMind 文档包 → docs/agent 架构规范
+# DelveMind 文档包 → docs/agent 架构规范（已废弃，仅溯源）
+
+> **2026-10-14 起废弃。** 本文的 taskcards 索引桩、`agent-docs` CLI、`sync-supplements`、
+> `tc_totals`、`impacts_tc` 都不再使用。现行流程见 [../SKILL.md](../SKILL.md)；
+> 现行命令是 `ncode docs validate|preflight`。只在追溯 `deprecated/taskcards/` 或 inbox 原文时读本文。
 
 > **开发主文档 = Task Card 原文（inbox）**  
 > **状态追踪 = taskcards 索引桩**  
